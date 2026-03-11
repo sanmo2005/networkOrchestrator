@@ -1,0 +1,3635 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NetAuto — Network Automation Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<script src="https://accounts.google.com/gsi/client" async defer></script>
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #0f1526;
+    --surface2: #161d35;
+    --border: #1e2d50;
+    --cyan: #00d4ff;
+    --cyan2: #00ffcc;
+    --orange: #ff6b35;
+    --red: #ff3860;
+    --green: #00e676;
+    --yellow: #ffca28;
+    --text: #c8d8f0;
+    --text2: #6b82a8;
+    --text3: #3a4f6e;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: 'JetBrains Mono', monospace; background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+  /* ── GRID BACKGROUND ── */
+  body::before {
+    content: '';
+    position: fixed; inset: 0; z-index: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+  }
+
+  /* ── PAGES ── */
+  .page { display: none; position: relative; z-index: 1; min-height: 100vh; }
+  .page.active { display: flex; }
+
+  /* ══════════════════════════════════════════
+     AUTH PAGE
+  ══════════════════════════════════════════ */
+  #auth-page {
+    align-items: center; justify-content: center;
+    flex-direction: column; gap: 0;
+  }
+  .auth-glow {
+    position: fixed; top: -200px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 600px;
+    background: radial-gradient(circle, rgba(0,212,255,0.08) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .auth-box {
+    width: 420px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    overflow: hidden;
+    box-shadow: 0 0 60px rgba(0,212,255,0.05), 0 30px 80px rgba(0,0,0,0.5);
+    animation: slideUp 0.4s ease;
+  }
+  @keyframes slideUp {
+    from { opacity:0; transform: translateY(20px); }
+    to   { opacity:1; transform: translateY(0); }
+  }
+  .auth-header {
+    padding: 28px 32px 24px;
+    border-bottom: 1px solid var(--border);
+    background: linear-gradient(135deg, rgba(0,212,255,0.05), transparent);
+  }
+  .auth-logo {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px; font-weight: 800;
+    color: var(--cyan); letter-spacing: -0.5px;
+    display: flex; align-items: center; gap: 10px;
+    margin-bottom: 6px;
+  }
+  .auth-logo-icon {
+    width: 32px; height: 32px;
+    border: 2px solid var(--cyan);
+    border-radius: 6px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 14px;
+  }
+  .auth-subtitle { font-size: 11px; color: var(--text2); letter-spacing: 1px; }
+
+  .auth-tabs {
+    display: flex; border-bottom: 1px solid var(--border);
+  }
+  .auth-tab {
+    flex: 1; padding: 14px;
+    background: none; border: none; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px; letter-spacing: 1px;
+    color: var(--text2); transition: all 0.2s;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+  .auth-tab.active { color: var(--cyan); border-bottom-color: var(--cyan); }
+  .auth-tab:hover:not(.active) { color: var(--text); }
+
+  .auth-body { padding: 28px 32px; }
+  .auth-panel { display: none; }
+  .auth-panel.active { display: block; animation: fadeIn 0.3s ease; }
+  @keyframes fadeIn { from { opacity:0; } to { opacity:1; } }
+
+  .field { margin-bottom: 18px; }
+  .field label { display: block; font-size: 10px; letter-spacing: 1.5px; color: var(--text2); margin-bottom: 8px; text-transform: uppercase; }
+  .field input {
+    width: 100%; padding: 10px 14px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 3px; color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 13px;
+    outline: none; transition: border-color 0.2s, box-shadow 0.2s;
+  }
+  .field input:focus { border-color: var(--cyan); box-shadow: 0 0 0 3px rgba(0,212,255,0.08); }
+  .field input::placeholder { color: var(--text3); }
+
+  .btn-primary {
+    width: 100%; padding: 12px;
+    background: var(--cyan); color: var(--bg);
+    border: none; border-radius: 3px; cursor: pointer;
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    transition: all 0.2s; margin-top: 6px;
+  }
+  .btn-primary:hover { background: var(--cyan2); transform: translateY(-1px); box-shadow: 0 8px 24px rgba(0,212,255,0.2); }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+
+  .auth-message { margin-top: 14px; padding: 10px 14px; border-radius: 3px; font-size: 11px; display: none; }
+  .auth-message.success { background: rgba(0,230,118,0.1); border: 1px solid rgba(0,230,118,0.3); color: var(--green); display: block; }
+  .auth-message.error { background: rgba(255,56,96,0.1); border: 1px solid rgba(255,56,96,0.3); color: var(--red); display: block; }
+  .auth-message.info { background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); color: var(--cyan); display: block; }
+
+  /* ══════════════════════════════════════════
+     DASHBOARD LAYOUT
+  ══════════════════════════════════════════ */
+  #dashboard-page { flex-direction: column; }
+
+  /* TOP NAV */
+  .topnav {
+    height: 56px; background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; padding: 0 24px;
+    gap: 0; flex-shrink: 0; position: sticky; top: 0; z-index: 100;
+  }
+  .nav-logo {
+    font-family: 'Syne', sans-serif; font-size: 16px; font-weight: 800;
+    color: var(--cyan); letter-spacing: -0.3px;
+    display: flex; align-items: center; gap: 8px; margin-right: 32px;
+  }
+  .nav-logo-dot { width: 8px; height: 8px; background: var(--cyan); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1;} 50%{opacity:0.3;} }
+
+  .nav-menu { display: flex; gap: 4px; flex: 1; }
+  .nav-item {
+    position: relative;
+    padding: 8px 16px; border-radius: 3px;
+    font-size: 12px; letter-spacing: 0.5px;
+    color: var(--text2); cursor: pointer;
+    transition: all 0.2s; display: flex; align-items: center; gap: 8px;
+    border: 1px solid transparent;
+  }
+  .nav-item:hover { color: var(--text); background: var(--surface2); }
+  .nav-item.active { color: var(--cyan); background: rgba(0,212,255,0.08); border-color: rgba(0,212,255,0.2); }
+  .nav-item .nav-icon { font-size: 14px; }
+
+  /* Dropdown */
+  .dropdown { position: relative; }
+  .dropdown-menu {
+    position: absolute; top: calc(100% + 8px); left: 0;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; min-width: 220px;
+    box-shadow: 0 20px 60px rgba(0,0,0,0.5);
+    opacity: 0; pointer-events: none; transform: translateY(-6px);
+    transition: all 0.2s; z-index: 200;
+  }
+  .dropdown.open .dropdown-menu { opacity: 1; pointer-events: all; transform: translateY(0); }
+  .dropdown-header {
+    padding: 10px 16px; font-size: 9px; letter-spacing: 2px;
+    color: var(--text3); text-transform: uppercase; border-bottom: 1px solid var(--border);
+  }
+  .dropdown-item {
+    padding: 12px 16px; font-size: 12px; color: var(--text2);
+    cursor: pointer; transition: all 0.15s;
+    display: flex; align-items: center; gap: 12px;
+    border-bottom: 1px solid rgba(30,45,80,0.5);
+  }
+  .dropdown-item:last-child { border-bottom: none; }
+  .dropdown-item:hover { background: var(--surface2); color: var(--cyan); }
+  .dropdown-item .di-icon { font-size: 16px; width: 20px; text-align: center; }
+  .dropdown-item .di-label { flex: 1; }
+  .dropdown-item .di-badge {
+    font-size: 9px; padding: 2px 6px; border-radius: 2px;
+    background: rgba(0,212,255,0.1); color: var(--cyan); letter-spacing: 1px;
+  }
+
+  .nav-right { margin-left: auto; display: flex; align-items: center; gap: 16px; }
+  .nav-user {
+    display: flex; align-items: center; gap: 10px;
+    padding: 6px 12px; border-radius: 3px;
+    border: 1px solid var(--border); cursor: pointer;
+    transition: all 0.2s;
+  }
+  .nav-user:hover { border-color: var(--cyan); }
+  .nav-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--cyan), var(--cyan2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: var(--bg);
+  }
+  .nav-username { font-size: 11px; color: var(--text2); }
+  .nav-logout { font-size: 11px; color: var(--text3); cursor: pointer; transition: color 0.2s; }
+  .nav-logout:hover { color: var(--red); }
+
+  /* MAIN CONTENT */
+  .main-content { flex: 1; padding: 32px; overflow-y: auto; }
+
+  /* ── PANELS ── */
+  .panel { display: none; animation: fadeIn 0.3s ease; }
+  .panel.active { display: block; }
+
+  .panel-title {
+    font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700;
+    color: #fff; margin-bottom: 6px;
+    display: flex; align-items: center; gap: 12px;
+  }
+  .panel-title .pt-icon { font-size: 20px; }
+  .panel-desc { font-size: 11px; color: var(--text2); margin-bottom: 28px; letter-spacing: 0.5px; }
+
+  /* STAT CARDS */
+  .stat-row { display: grid; grid-template-columns: repeat(4,1fr); gap: 16px; margin-bottom: 28px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; padding: 20px;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: rgba(0,212,255,0.3); }
+  .stat-label { font-size: 10px; letter-spacing: 1.5px; color: var(--text2); text-transform: uppercase; margin-bottom: 10px; }
+  .stat-value { font-family: 'Syne', sans-serif; font-size: 28px; font-weight: 800; line-height: 1; }
+  .stat-sub { font-size: 10px; color: var(--text3); margin-top: 6px; }
+  .c-cyan { color: var(--cyan); }
+  .c-red { color: var(--red); }
+  .c-yellow { color: var(--yellow); }
+  .c-green { color: var(--green); }
+
+  /* TABLE */
+  .table-wrap {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; overflow: hidden; margin-bottom: 24px;
+  }
+  .table-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .table-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: #fff; }
+  .table-actions { display: flex; gap: 8px; }
+  .btn-sm {
+    padding: 6px 12px; font-size: 10px; letter-spacing: 1px;
+    border-radius: 3px; cursor: pointer; font-family: 'JetBrains Mono', monospace;
+    transition: all 0.2s; text-transform: uppercase;
+  }
+  .btn-outline { background: none; border: 1px solid var(--border); color: var(--text2); }
+  .btn-outline:hover { border-color: var(--cyan); color: var(--cyan); }
+  .btn-cyan { background: rgba(0,212,255,0.1); border: 1px solid rgba(0,212,255,0.3); color: var(--cyan); }
+  .btn-cyan:hover { background: rgba(0,212,255,0.2); }
+
+  table { width: 100%; border-collapse: collapse; }
+  th {
+    padding: 10px 20px; text-align: left;
+    font-size: 9px; letter-spacing: 2px; text-transform: uppercase;
+    color: var(--text3); border-bottom: 1px solid var(--border);
+    background: rgba(0,0,0,0.2);
+  }
+  td {
+    padding: 13px 20px; font-size: 12px; color: var(--text);
+    border-bottom: 1px solid rgba(30,45,80,0.5);
+    vertical-align: middle;
+  }
+  tr:last-child td { border-bottom: none; }
+  tr:hover td { background: rgba(0,212,255,0.02); }
+
+  .badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    padding: 3px 10px; border-radius: 2px; font-size: 10px; letter-spacing: 0.5px;
+  }
+  .badge::before { content:''; width:5px; height:5px; border-radius:50%; }
+  .badge-critical { background: rgba(255,56,96,0.1); color: var(--red); border: 1px solid rgba(255,56,96,0.2); }
+  .badge-critical::before { background: var(--red); }
+  .badge-high { background: rgba(255,107,53,0.1); color: var(--orange); border: 1px solid rgba(255,107,53,0.2); }
+  .badge-high::before { background: var(--orange); }
+  .badge-medium { background: rgba(255,202,40,0.1); color: var(--yellow); border: 1px solid rgba(255,202,40,0.2); }
+  .badge-medium::before { background: var(--yellow); }
+  .badge-low { background: rgba(0,230,118,0.1); color: var(--green); border: 1px solid rgba(0,230,118,0.2); }
+  .badge-low::before { background: var(--green); }
+  .badge-open { background: rgba(0,212,255,0.1); color: var(--cyan); border: 1px solid rgba(0,212,255,0.2); }
+  .badge-open::before { background: var(--cyan); }
+  .badge-closed { background: rgba(107,130,168,0.1); color: var(--text2); border: 1px solid rgba(107,130,168,0.2); }
+  .badge-closed::before { background: var(--text2); }
+  .badge-inprogress { background: rgba(255,202,40,0.1); color: var(--yellow); border: 1px solid rgba(255,202,40,0.2); }
+  .badge-inprogress::before { background: var(--yellow); }
+
+  .code-cell { font-family: 'JetBrains Mono', monospace; color: var(--cyan2); font-size: 11px; }
+
+  /* CONFIG FORMS */
+  .config-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; margin-bottom: 24px; }
+  .config-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; overflow: hidden;
+  }
+  .config-card-header {
+    padding: 16px 20px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    background: linear-gradient(135deg, rgba(0,212,255,0.04), transparent);
+  }
+  .config-card-icon { font-size: 18px; }
+  .config-card-title { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: #fff; }
+  .config-card-body { padding: 20px; }
+
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+  .form-field { margin-bottom: 14px; }
+  .form-field label { display: block; font-size: 10px; letter-spacing: 1.2px; color: var(--text2); margin-bottom: 7px; text-transform: uppercase; }
+  .form-field input, .form-field select {
+    width: 100%; padding: 9px 12px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 3px; color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    outline: none; transition: border-color 0.2s;
+  }
+  .form-field input:focus, .form-field select:focus { border-color: var(--cyan); }
+  .form-field select option { background: var(--surface); }
+
+  .form-actions { display: flex; gap: 10px; margin-top: 6px; }
+  .btn-apply {
+    padding: 9px 20px; background: var(--cyan); color: var(--bg);
+    border: none; border-radius: 3px; cursor: pointer;
+    font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.5px; transition: all 0.2s;
+  }
+  .btn-apply:hover { background: var(--cyan2); transform: translateY(-1px); }
+  .btn-apply:disabled { opacity:0.4; cursor:not-allowed; transform:none; }
+  .btn-reset {
+    padding: 9px 20px; background: none;
+    border: 1px solid var(--border); color: var(--text2);
+    border-radius: 3px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; transition: all 0.2s;
+  }
+  .btn-reset:hover { border-color: var(--red); color: var(--red); }
+
+  /* ── STEP WIZARD ── */
+  .step-bar {
+    display: flex; align-items: center; gap: 0;
+    margin-bottom: 28px;
+  }
+  .step-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 10px 20px; border-radius: 3px;
+    font-size: 11px; letter-spacing: 1px; text-transform: uppercase;
+    color: var(--text3); border: 1px solid var(--border);
+    background: var(--surface); transition: all 0.3s;
+    position: relative;
+  }
+  .step-item.active { color: var(--cyan); border-color: rgba(0,212,255,0.4); background: rgba(0,212,255,0.06); }
+  .step-item.done { color: var(--green); border-color: rgba(0,230,118,0.3); background: rgba(0,230,118,0.05); }
+  .step-num {
+    width: 22px; height: 22px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 10px; font-weight: 700;
+    border: 1px solid currentColor; flex-shrink: 0;
+  }
+  .step-arrow {
+    width: 40px; height: 1px; background: var(--border); flex-shrink: 0;
+    position: relative;
+  }
+  .step-arrow::after {
+    content: '›'; position: absolute; right: -4px; top: -9px;
+    color: var(--text3); font-size: 18px;
+  }
+
+  /* ── GENERATED CONFIG PREVIEW ── */
+  .config-preview {
+    background: #060a12; border: 1px solid var(--border);
+    border-radius: 4px; overflow: hidden; margin-bottom: 20px;
+    display: none; animation: slideDown 0.3s ease;
+  }
+  .config-preview.visible { display: block; }
+  @keyframes slideDown {
+    from { opacity:0; transform:translateY(-10px); }
+    to   { opacity:1; transform:translateY(0); }
+  }
+  .preview-header {
+    padding: 12px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .preview-header-left { display: flex; align-items: center; gap: 8px; }
+  .term-dot { width: 10px; height: 10px; border-radius: 50%; }
+  .term-dot.r { background: #ff5f57; }
+  .term-dot.y { background: #febc2e; }
+  .term-dot.g { background: #28c840; }
+  .preview-label { font-size: 10px; color: var(--text3); margin-left: 6px; letter-spacing: 1px; }
+  .preview-tag {
+    font-size: 9px; padding: 3px 10px; border-radius: 2px; letter-spacing: 1px;
+    background: rgba(255,202,40,0.1); color: var(--yellow);
+    border: 1px solid rgba(255,202,40,0.2);
+  }
+  .preview-body {
+    padding: 16px 20px; font-size: 12px; line-height: 2;
+    max-height: 260px; overflow-y: auto;
+  }
+  .preview-line { color: var(--text2); display: flex; gap: 16px; }
+  .preview-line .pl-num { color: var(--text3); min-width: 24px; user-select:none; text-align:right; }
+  .preview-line .pl-cmd { color: #e8f4ff; }
+  .preview-line .pl-cmd.kw { color: var(--cyan); }
+  .preview-line .pl-cmd.val { color: var(--cyan2); }
+  .preview-line .pl-cmd.comment { color: var(--text3); font-style: italic; }
+  .preview-footer {
+    padding: 14px 20px; border-top: 1px solid var(--border);
+    display: flex; align-items: center; justify-content: space-between;
+    background: rgba(255,202,40,0.03);
+  }
+  .preview-warning {
+    font-size: 11px; color: var(--yellow);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .confirm-actions { display: flex; gap: 10px; }
+  .btn-confirm {
+    padding: 9px 24px; background: var(--green); color: #000;
+    border: none; border-radius: 3px; cursor: pointer;
+    font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700;
+    letter-spacing: 0.5px; transition: all 0.2s;
+    display: flex; align-items: center; gap: 8px;
+  }
+  .btn-confirm:hover { background: #00ff88; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,230,118,0.3); }
+  .btn-cancel-config {
+    padding: 9px 18px; background: none;
+    border: 1px solid var(--border); color: var(--text2);
+    border-radius: 3px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; transition: all 0.2s;
+  }
+  .btn-cancel-config:hover { border-color: var(--red); color: var(--red); }
+
+  /* OUTPUT TERMINAL */
+  .terminal {
+    background: #060a12; border: 1px solid var(--border);
+    border-radius: 4px; margin-top: 20px; overflow: hidden; display: none;
+  }
+  .terminal.visible { display: block; animation: slideDown 0.3s ease; }
+  .terminal-header {
+    padding: 10px 16px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 8px;
+  }
+  .terminal-title { font-size: 10px; color: var(--text3); margin-left: 6px; letter-spacing: 1px; }
+  .terminal-body { padding: 16px; font-size: 11px; line-height: 1.8; min-height: 120px; max-height: 220px; overflow-y: auto; }
+  .term-line { color: var(--text2); }
+  .term-line.success { color: var(--green); }
+  .term-line.error { color: var(--red); }
+  .term-line.info { color: var(--cyan); }
+  .term-line.warn { color: var(--yellow); }
+  .term-prompt { color: var(--cyan2); }
+
+  /* TOAST */
+  .toast {
+    position: fixed; bottom: 24px; right: 24px; z-index: 999;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 4px; padding: 14px 20px;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.4);
+    display: flex; align-items: center; gap: 12px;
+    font-size: 12px; transform: translateX(120%);
+    transition: transform 0.3s ease; max-width: 320px;
+  }
+  .toast.show { transform: translateX(0); }
+  .toast-icon { font-size: 18px; }
+  .toast-text { flex: 1; }
+  .toast-title { font-weight: 600; color: #fff; margin-bottom: 2px; }
+  .toast-msg { font-size: 11px; color: var(--text2); }
+
+  /* LOADING SPINNER */
+  .spinner {
+    display: inline-block; width: 12px; height: 12px;
+    border: 2px solid rgba(0,212,255,0.2);
+    border-top-color: var(--cyan);
+    border-radius: 50%; animation: spin 0.8s linear infinite;
+    margin-right: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* EMPTY STATE */
+  .empty-state {
+    text-align: center; padding: 60px 20px;
+    color: var(--text3); font-size: 12px; letter-spacing: 0.5px;
+  }
+  .empty-state-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+  ::-webkit-scrollbar-thumb:hover { background: var(--text3); }
+
+  /* ── GOOGLE AUTH ── */
+  .auth-divider {
+    display: flex; align-items: center; gap: 12px;
+    margin: 18px 0; color: var(--text3); font-size: 10px; letter-spacing: 1.5px;
+  }
+  .auth-divider::before, .auth-divider::after {
+    content: ''; flex: 1; height: 1px; background: var(--border);
+  }
+
+  .btn-google {
+    width: 100%; padding: 11px 16px;
+    background: #fff; color: #1f1f1f;
+    border: none; border-radius: 3px; cursor: pointer;
+    font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600;
+    display: flex; align-items: center; justify-content: center; gap: 10px;
+    transition: all 0.2s; position: relative; overflow: hidden;
+    box-shadow: 0 2px 12px rgba(0,0,0,0.3);
+  }
+  .btn-google:hover { background: #f0f0f0; transform: translateY(-1px); box-shadow: 0 6px 20px rgba(0,0,0,0.4); }
+  .btn-google:active { transform: translateY(0); }
+  .btn-google svg { flex-shrink: 0; }
+  .btn-google .g-shimmer {
+    position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.4), transparent);
+    transform: translateX(-100%); transition: transform 0.6s;
+  }
+  .btn-google:hover .g-shimmer { transform: translateX(100%); }
+
+  /* Google loading state */
+  .btn-google.loading { opacity: 0.7; cursor: not-allowed; }
+  .btn-google.loading::after {
+    content: '';
+    width: 14px; height: 14px;
+    border: 2px solid rgba(0,0,0,0.15);
+    border-top-color: #4285f4;
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    margin-left: 8px;
+  }
+
+  /* Google config modal */
+  .g-modal-overlay {
+    position: fixed; inset: 0; z-index: 999;
+    background: rgba(0,0,0,0.7); backdrop-filter: blur(4px);
+    display: none; align-items: center; justify-content: center;
+  }
+  .g-modal-overlay.open { display: flex; animation: fadeIn 0.2s ease; }
+  .g-modal {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; width: 460px; overflow: hidden;
+    box-shadow: 0 30px 80px rgba(0,0,0,0.6);
+    animation: slideUp 0.3s ease;
+  }
+  .g-modal-header {
+    padding: 20px 24px; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 12px;
+    background: linear-gradient(135deg, rgba(66,133,244,0.08), transparent);
+  }
+  .g-modal-icon {
+    width: 36px; height: 36px; border-radius: 50%;
+    background: #fff; display: flex; align-items: center; justify-content: center;
+    flex-shrink: 0;
+  }
+  .g-modal-title { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; color: #fff; }
+  .g-modal-sub { font-size: 10px; color: var(--text2); margin-top: 2px; }
+  .g-modal-body { padding: 24px; }
+  .g-input-label { font-size: 10px; letter-spacing: 1.5px; color: var(--text2); text-transform: uppercase; margin-bottom: 8px; display: block; }
+  .g-input {
+    width: 100%; padding: 10px 14px;
+    background: var(--bg); border: 1px solid var(--border);
+    border-radius: 3px; color: var(--text);
+    font-family: 'JetBrains Mono', monospace; font-size: 12px;
+    outline: none; transition: border-color 0.2s; margin-bottom: 6px;
+  }
+  .g-input:focus { border-color: #4285f4; box-shadow: 0 0 0 3px rgba(66,133,244,0.1); }
+  .g-hint { font-size: 10px; color: var(--text3); margin-bottom: 20px; line-height: 1.6; }
+  .g-hint a { color: #4285f4; text-decoration: none; }
+  .g-hint a:hover { text-decoration: underline; }
+  .g-modal-actions { display: flex; gap: 10px; }
+  .btn-g-connect {
+    flex: 1; padding: 10px; background: #4285f4; color: #fff;
+    border: none; border-radius: 3px; cursor: pointer;
+    font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700;
+    transition: all 0.2s;
+  }
+  .btn-g-connect:hover { background: #357ae8; }
+  .btn-g-cancel {
+    padding: 10px 18px; background: none;
+    border: 1px solid var(--border); color: var(--text2);
+    border-radius: 3px; cursor: pointer;
+    font-family: 'JetBrains Mono', monospace; font-size: 11px; transition: all 0.2s;
+  }
+  .btn-g-cancel:hover { border-color: var(--red); color: var(--red); }
+
+  /* Google account pill in nav */
+  .google-badge {
+    display: inline-flex; align-items: center; gap: 5px;
+    background: rgba(66,133,244,0.12); border: 1px solid rgba(66,133,244,0.25);
+    border-radius: 2px; padding: 2px 8px; font-size: 9px;
+    color: #7baaf7; letter-spacing: 1px; text-transform: uppercase;
+    margin-left: 4px;
+  }
+  .nav-avatar.google-avatar {
+    background: linear-gradient(135deg, #4285f4, #34a853);
+  }
+
+  /* Demo accounts popup */
+  .demo-accounts {
+    margin-top: 14px; padding: 12px 14px;
+    background: rgba(66,133,244,0.06); border: 1px solid rgba(66,133,244,0.15);
+    border-radius: 3px;
+  }
+  .demo-accounts-title { font-size: 9px; letter-spacing: 1.5px; color: #7baaf7; margin-bottom: 10px; text-transform: uppercase; }
+  .demo-account {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 10px; border-radius: 3px; cursor: pointer;
+    transition: background 0.15s; margin-bottom: 4px;
+  }
+  .demo-account:last-child { margin-bottom: 0; }
+  .demo-account:hover { background: rgba(66,133,244,0.1); }
+  .demo-avatar {
+    width: 28px; height: 28px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0;
+  }
+  .demo-info { flex: 1; }
+  .demo-name { font-size: 12px; color: var(--text); }
+  .demo-email { font-size: 10px; color: var(--text2); }
+  .demo-select { font-size: 10px; color: #4285f4; }
+</style>
+</head>
+<body>
+
+<!-- ══ AUTH PAGE ══ -->
+<div id="auth-page" class="page active">
+  <div class="auth-glow"></div>
+  <div class="auth-box">
+    <div class="auth-header">
+      <div class="auth-logo">
+        <div class="auth-logo-icon">⬡</div>
+        NetAuto
+      </div>
+      <div class="auth-subtitle">// NETWORK AUTOMATION PLATFORM v2.4</div>
+    </div>
+    <div class="auth-tabs">
+      <button class="auth-tab active" onclick="switchTab('login')">LOGIN</button>
+      <button class="auth-tab" onclick="switchTab('register')">REGISTER</button>
+    </div>
+    <div class="auth-body">
+
+      <!-- LOGIN -->
+      <div id="panel-login" class="auth-panel active">
+        <!-- Google Button -->
+        <button class="btn-google" onclick="openGoogleModal('login')" id="google-login-btn">
+          <div class="g-shimmer"></div>
+          <svg width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Continue with Google
+        </button>
+
+        <div class="auth-divider">OR</div>
+
+        <div class="field">
+          <label>Username</label>
+          <input type="text" id="login-user" placeholder="your@email.com" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="login-pass" placeholder="••••••••" onkeydown="if(event.key==='Enter')doLogin()" />
+        </div>
+        <button class="btn-primary" onclick="doLogin()" id="login-btn">SIGN IN</button>
+        <div id="login-msg" class="auth-message"></div>
+      </div>
+
+      <!-- REGISTER -->
+      <div id="panel-register" class="auth-panel">
+        <!-- Google Button -->
+        <button class="btn-google" onclick="openGoogleModal('register')" id="google-reg-btn">
+          <div class="g-shimmer"></div>
+          <svg width="18" height="18" viewBox="0 0 24 24">
+            <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+            <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+            <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+          </svg>
+          Sign up with Google
+        </button>
+
+        <div class="auth-divider">OR</div>
+
+        <div class="field">
+          <label>Email Address</label>
+          <input type="email" id="reg-email" placeholder="your@email.com" />
+        </div>
+        <div class="field">
+          <label>Password</label>
+          <input type="password" id="reg-pass" placeholder="Min 6 characters" />
+        </div>
+        <div class="field">
+          <label>Confirm Password</label>
+          <input type="password" id="reg-pass2" placeholder="Repeat password" onkeydown="if(event.key==='Enter')doRegister()" />
+        </div>
+        <button class="btn-primary" onclick="doRegister()" id="reg-btn">CREATE ACCOUNT</button>
+        <div id="reg-msg" class="auth-message"></div>
+      </div>
+
+    </div>
+  </div>
+</div>
+
+<!-- ══ GOOGLE OAUTH MODAL ══ -->
+<div class="g-modal-overlay" id="g-modal-overlay">
+  <div class="g-modal">
+    <div class="g-modal-header">
+      <div class="g-modal-icon">
+        <svg width="20" height="20" viewBox="0 0 24 24">
+          <path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+          <path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/>
+          <path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/>
+          <path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/>
+        </svg>
+      </div>
+      <div>
+        <div class="g-modal-title">Sign in with Google</div>
+        <div class="g-modal-sub">// OAUTH 2.0 — GOOGLE IDENTITY SERVICES</div>
+      </div>
+    </div>
+    <div class="g-modal-body">
+      <div id="g-client-id-section">
+        <label class="g-input-label">Google OAuth Client ID</label>
+        <input class="g-input" id="g-client-id" placeholder="xxxx.apps.googleusercontent.com" />
+        <div class="g-hint">
+          Enter your Google Cloud OAuth 2.0 Client ID. To get one, visit
+          <a href="https://console.cloud.google.com/apis/credentials" target="_blank">Google Cloud Console</a>
+          → Create credentials → OAuth 2.0 Client ID → Web application.
+          Add this page's URL as an Authorized JavaScript origin.
+        </div>
+        <div class="g-modal-actions">
+          <button class="btn-g-cancel" onclick="closeGoogleModal()">✕ CANCEL</button>
+          <button class="btn-g-connect" onclick="initiateGoogleOAuth()">
+            <svg width="14" height="14" viewBox="0 0 24 24" style="margin-right:6px;vertical-align:middle">
+              <path fill="white" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
+            </svg>
+            CONNECT WITH GOOGLE
+          </button>
+        </div>
+      </div>
+
+      <!-- Demo section shown when no client ID entered -->
+      <div id="g-demo-section" style="display:none;">
+        <div class="demo-accounts">
+          <div class="demo-accounts-title">🔵 Demo Google Accounts — Click to sign in</div>
+          <div class="demo-account" onclick="loginWithDemoGoogle('sanjeev.kumar@gmail.com','Sanjeev Kumar','#4285f4')">
+            <div class="demo-avatar" style="background:#4285f4">S</div>
+            <div class="demo-info">
+              <div class="demo-name">Sanjeev Kumar</div>
+              <div class="demo-email"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="96e5f7f8fcf3f3e0b8fde3fbf7e4d6f1fbf7fffab8f5f9fb">[email&#160;protected]</a></div>
+            </div>
+            <span class="demo-select">SELECT →</span>
+          </div>
+          <div class="demo-account" onclick="loginWithDemoGoogle('netadmin@company.io','Net Admin','#34a853')">
+            <div class="demo-avatar" style="background:#34a853">N</div>
+            <div class="demo-info">
+              <div class="demo-name">Net Admin</div>
+              <div class="demo-email"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="fd9398899c99909493bd9e92908d9c9384d39492">[email&#160;protected]</a></div>
+            </div>
+            <span class="demo-select">SELECT →</span>
+          </div>
+          <div class="demo-account" onclick="loginWithDemoGoogle('ops.engineer@devops.net','Ops Engineer','#ea4335')">
+            <div class="demo-avatar" style="background:#ea4335">O</div>
+            <div class="demo-info">
+              <div class="demo-name">Ops Engineer</div>
+              <div class="demo-email"><a href="/cdn-cgi/l/email-protection" class="__cf_email__" data-cfemail="e58a9596cb808b828c8b808097a58180938a9596cb8b8091">[email&#160;protected]</a></div>
+            </div>
+            <span class="demo-select">SELECT →</span>
+          </div>
+        </div>
+        <div style="margin-top:14px;text-align:center;">
+          <span style="font-size:10px;color:var(--text3)">— or enter your own Client ID above —</span>
+        </div>
+        <div class="g-modal-actions" style="margin-top:14px;">
+          <button class="btn-g-cancel" onclick="closeGoogleModal()">✕ CANCEL</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══ DASHBOARD PAGE ══ -->
+<div id="dashboard-page" class="page">
+
+  <!-- TOP NAV -->
+  <nav class="topnav">
+    <div class="nav-logo">
+      <div class="nav-logo-dot"></div>
+      NetAuto
+    </div>
+    <div class="nav-menu">
+      <div class="nav-item active" onclick="showPanel('incidents')" id="nav-incidents">
+        <span class="nav-icon">⚡</span> INCIDENTS
+      </div>
+      <div class="nav-item dropdown" id="nav-config" onclick="toggleDropdown()">
+        <span class="nav-icon">⚙</span> CONFIGURATION
+        <span style="font-size:9px;margin-left:4px;color:var(--text3)">▼</span>
+        <div class="dropdown-menu" id="config-dropdown">
+          <div class="dropdown-header">Interface Configuration</div>
+          <div class="dropdown-item" onclick="showPanel('ipv4');event.stopPropagation()">
+            <span class="di-icon">🔷</span>
+            <span class="di-label">IPv4 Configuration</span>
+            <span class="di-badge">RFC 791</span>
+          </div>
+          <div class="dropdown-item" onclick="showPanel('ipv6');event.stopPropagation()">
+            <span class="di-icon">🔹</span>
+            <span class="di-label">IPv6 Configuration</span>
+            <span class="di-badge">RFC 8200</span>
+          </div>
+          <div class="dropdown-header" style="margin-top:4px">Routing Protocol</div>
+          <div class="dropdown-item" onclick="showPanel('ospf');event.stopPropagation()">
+            <span class="di-icon">🔶</span>
+            <span class="di-label">OSPF Configuration</span>
+            <span class="di-badge">RFC 2328</span>
+          </div>
+          <div class="dropdown-item" onclick="showPanel('bgp');event.stopPropagation()">
+            <span class="di-icon">🟣</span>
+            <span class="di-label">BGP Configuration</span>
+            <span class="di-badge">RFC 4271</span>
+          </div>
+          <div class="dropdown-header" style="margin-top:4px">MPLS Services</div>
+          <div class="dropdown-item" onclick="showPanel('mplsl3vpn');event.stopPropagation()">
+            <span class="di-icon">🟠</span>
+            <span class="di-label">MPLS L3VPN</span>
+            <span class="di-badge">RFC 4364</span>
+          </div>
+          <div class="dropdown-item" onclick="showPanel('mplsl2vpn');event.stopPropagation()">
+            <span class="di-icon">🟤</span>
+            <span class="di-label">MPLS L2VPN</span>
+            <span class="di-badge">RFC 4447</span>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="nav-right">
+      <div class="nav-user">
+        <div class="nav-avatar" id="nav-avatar">U</div>
+        <span class="nav-username" id="nav-username">user</span>
+        <span class="google-badge" id="nav-google-badge" style="display:none">
+          <svg width="10" height="10" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>
+          GOOGLE
+        </span>
+      </div>
+      <span class="nav-logout" onclick="doLogout()">[ LOGOUT ]</span>
+    </div>
+  </nav>
+
+  <!-- MAIN -->
+  <div class="main-content">
+
+    <!-- INCIDENTS PANEL -->
+    <div id="panel-incidents" class="panel active">
+      <div class="panel-title"><span class="pt-icon">⚡</span> Incidents</div>
+      <div class="panel-desc">// REAL-TIME NETWORK EVENT MONITORING &amp; TRACKING</div>
+
+      <div class="stat-row">
+        <div class="stat-card">
+          <div class="stat-label">Total Open</div>
+          <div class="stat-value c-cyan">12</div>
+          <div class="stat-sub">↑ 3 since yesterday</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Critical</div>
+          <div class="stat-value c-red">2</div>
+          <div class="stat-sub">Requires immediate action</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">In Progress</div>
+          <div class="stat-value c-yellow">5</div>
+          <div class="stat-sub">Being resolved</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Resolved Today</div>
+          <div class="stat-value c-green">8</div>
+          <div class="stat-sub">↓ MTTR: 42 min</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <div class="table-header">
+          <span class="table-title">Active Incidents</span>
+          <div class="table-actions">
+            <button class="btn-sm btn-outline" onclick="refreshIncidents()">↻ REFRESH</button>
+            <button class="btn-sm btn-cyan" onclick="addIncident()">+ NEW</button>
+          </div>
+        </div>
+        <table id="incidents-table">
+          <thead>
+            <tr>
+              <th>Incident ID</th>
+              <th>Device</th>
+              <th>Description</th>
+              <th>Severity</th>
+              <th>Status</th>
+              <th>Opened</th>
+            </tr>
+          </thead>
+          <tbody id="incidents-tbody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- IPv4 PANEL -->
+    <div id="panel-ipv4" class="panel">
+      <div class="panel-title"><span class="pt-icon">🔷</span> IPv4 Interface Configuration</div>
+      <div class="panel-desc">// CONFIGURE IPV4 ADDRESSES ON NETWORK INTERFACES (RFC 791)</div>
+
+      <!-- STEP BAR -->
+      <div class="step-bar">
+        <div class="step-item active" id="ipv4-step1-indicator">
+          <div class="step-num">1</div>
+          <span>Build Configuration</span>
+        </div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="ipv4-step2-indicator">
+          <div class="step-num">2</div>
+          <span>Review &amp; Confirm</span>
+        </div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="ipv4-step3-indicator">
+          <div class="step-num">3</div>
+          <span>Apply to Device</span>
+        </div>
+      </div>
+
+      <!-- STEP 1: FORM -->
+      <div id="ipv4-step1">
+        <div class="config-grid">
+          <div class="config-card">
+            <div class="config-card-header">
+              <span class="config-card-icon">🖥</span>
+              <span class="config-card-title">Device &amp; Interface</span>
+            </div>
+            <div class="config-card-body">
+              <div class="form-field">
+                <label>Target Device</label>
+                <select id="ipv4-device">
+                  <option value="">-- Select Device --</option>
+                  <option>RTR-CORE-01 (192.168.1.1)</option>
+                  <option>RTR-CORE-02 (192.168.1.2)</option>
+                  <option>SW-DIST-01 (192.168.2.1)</option>
+                  <option>SW-DIST-02 (192.168.2.2)</option>
+                  <option>FW-EDGE-01 (10.0.0.1)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Vendor</label>
+                <select id="ipv4-vendor">
+                  <option>Cisco IOS</option>
+                  <option>Cisco NXOS</option>
+                  <option>Juniper JunOS</option>
+                  <option>Arista EOS</option>
+                  <option>Huawei VRP</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Interface</label>
+                <select id="ipv4-intf">
+                  <option>GigabitEthernet0/0</option>
+                  <option>GigabitEthernet0/1</option>
+                  <option>GigabitEthernet0/2</option>
+                  <option>TenGigabitEthernet1/0/1</option>
+                  <option>Loopback0</option>
+                  <option>Vlan10</option>
+                  <option>Vlan20</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-card">
+            <div class="config-card-header">
+              <span class="config-card-icon">🌐</span>
+              <span class="config-card-title">IPv4 Address Parameters</span>
+            </div>
+            <div class="config-card-body">
+              <div class="form-row">
+                <div class="form-field">
+                  <label>IP Address</label>
+                  <input type="text" id="ipv4-addr" placeholder="10.0.0.1" />
+                </div>
+                <div class="form-field">
+                  <label>Subnet Mask</label>
+                  <input type="text" id="ipv4-mask" placeholder="255.255.255.0" />
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Default Gateway (optional)</label>
+                <input type="text" id="ipv4-gw" placeholder="10.0.0.254" />
+              </div>
+              <div class="form-field">
+                <label>Admin State</label>
+                <select id="ipv4-state">
+                  <option>no shutdown (UP)</option>
+                  <option>shutdown (DOWN)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Description</label>
+                <input type="text" id="ipv4-desc" placeholder="WAN uplink to ISP" />
+              </div>
+              <div class="form-actions">
+                <button class="btn-apply" onclick="generateIPv4()">⚡ GENERATE CONFIG</button>
+                <button class="btn-reset" onclick="resetIPv4()">RESET</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: PREVIEW + CONFIRM -->
+      <div class="config-preview" id="ipv4-preview">
+        <div class="preview-header">
+          <div class="preview-header-left">
+            <div class="term-dot r"></div>
+            <div class="term-dot y"></div>
+            <div class="term-dot g"></div>
+            <span class="preview-label">GENERATED CONFIG — REVIEW BEFORE APPLYING</span>
+          </div>
+          <span class="preview-tag">⚠ PENDING APPROVAL</span>
+        </div>
+        <div class="preview-body" id="ipv4-preview-body"></div>
+        <div class="preview-footer">
+          <div class="preview-warning">
+            ⚠ Review the generated configuration carefully. This will be pushed directly to the device.
+          </div>
+          <div class="confirm-actions">
+            <button class="btn-cancel-config" onclick="cancelIPv4()">✕ CANCEL</button>
+            <button class="btn-confirm" onclick="applyIPv4()">✓ CONFIRM &amp; APPLY</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: TERMINAL OUTPUT -->
+      <div class="terminal" id="ipv4-terminal-wrap">
+        <div class="terminal-header">
+          <div class="term-dot r"></div>
+          <div class="term-dot y"></div>
+          <div class="term-dot g"></div>
+          <span class="terminal-title">APPLY OUTPUT — IPv4 PUSH LOG</span>
+        </div>
+        <div class="terminal-body" id="ipv4-terminal"></div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:24px;">
+        <div class="table-header">
+          <span class="table-title">Applied IPv4 Configurations</span>
+          <button class="btn-sm btn-outline" onclick="resetIPv4()">+ NEW CONFIG</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Device</th><th>Interface</th><th>IP Address</th><th>Mask</th><th>Status</th><th>Applied At</th></tr>
+          </thead>
+          <tbody id="ipv4-history"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- IPv6 PANEL -->
+    <div id="panel-ipv6" class="panel">
+      <div class="panel-title"><span class="pt-icon">🔹</span> IPv6 Interface Configuration</div>
+      <div class="panel-desc">// CONFIGURE IPV6 ADDRESSES ON NETWORK INTERFACES (RFC 8200)</div>
+
+      <!-- STEP BAR -->
+      <div class="step-bar">
+        <div class="step-item active" id="ipv6-step1-indicator">
+          <div class="step-num">1</div>
+          <span>Build Configuration</span>
+        </div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="ipv6-step2-indicator">
+          <div class="step-num">2</div>
+          <span>Review &amp; Confirm</span>
+        </div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="ipv6-step3-indicator">
+          <div class="step-num">3</div>
+          <span>Apply to Device</span>
+        </div>
+      </div>
+
+      <!-- STEP 1: FORM -->
+      <div id="ipv6-step1">
+        <div class="config-grid">
+          <div class="config-card">
+            <div class="config-card-header">
+              <span class="config-card-icon">🖥</span>
+              <span class="config-card-title">Device &amp; Interface</span>
+            </div>
+            <div class="config-card-body">
+              <div class="form-field">
+                <label>Target Device</label>
+                <select id="ipv6-device">
+                  <option value="">-- Select Device --</option>
+                  <option>RTR-CORE-01 (192.168.1.1)</option>
+                  <option>RTR-CORE-02 (192.168.1.2)</option>
+                  <option>SW-DIST-01 (192.168.2.1)</option>
+                  <option>SW-DIST-02 (192.168.2.2)</option>
+                  <option>FW-EDGE-01 (10.0.0.1)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Vendor</label>
+                <select id="ipv6-vendor">
+                  <option>Cisco IOS</option>
+                  <option>Cisco NXOS</option>
+                  <option>Juniper JunOS</option>
+                  <option>Arista EOS</option>
+                  <option>Huawei VRP</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Interface</label>
+                <select id="ipv6-intf">
+                  <option>GigabitEthernet0/0</option>
+                  <option>GigabitEthernet0/1</option>
+                  <option>GigabitEthernet0/2</option>
+                  <option>TenGigabitEthernet1/0/1</option>
+                  <option>Loopback0</option>
+                  <option>Tunnel0</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <div class="config-card">
+            <div class="config-card-header">
+              <span class="config-card-icon">🌐</span>
+              <span class="config-card-title">IPv6 Address Parameters</span>
+            </div>
+            <div class="config-card-body">
+              <div class="form-row">
+                <div class="form-field">
+                  <label>IPv6 Address</label>
+                  <input type="text" id="ipv6-addr" placeholder="2001:db8::1" />
+                </div>
+                <div class="form-field">
+                  <label>Prefix Length</label>
+                  <input type="text" id="ipv6-prefix" placeholder="64" />
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Address Type</label>
+                <select id="ipv6-type">
+                  <option>Global Unicast</option>
+                  <option>Link-Local (FE80::)</option>
+                  <option>Unique Local (FC00::/7)</option>
+                  <option>Anycast</option>
+                  <option>EUI-64 Auto</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Admin State</label>
+                <select id="ipv6-state">
+                  <option>no shutdown (UP)</option>
+                  <option>shutdown (DOWN)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Description</label>
+                <input type="text" id="ipv6-desc" placeholder="IPv6 WAN uplink" />
+              </div>
+              <div class="form-actions">
+                <button class="btn-apply" onclick="generateIPv6()">⚡ GENERATE CONFIG</button>
+                <button class="btn-reset" onclick="resetIPv6()">RESET</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: PREVIEW + CONFIRM -->
+      <div class="config-preview" id="ipv6-preview">
+        <div class="preview-header">
+          <div class="preview-header-left">
+            <div class="term-dot r"></div>
+            <div class="term-dot y"></div>
+            <div class="term-dot g"></div>
+            <span class="preview-label">GENERATED CONFIG — REVIEW BEFORE APPLYING</span>
+          </div>
+          <span class="preview-tag">⚠ PENDING APPROVAL</span>
+        </div>
+        <div class="preview-body" id="ipv6-preview-body"></div>
+        <div class="preview-footer">
+          <div class="preview-warning">
+            ⚠ Review the generated configuration carefully. This will be pushed directly to the device.
+          </div>
+          <div class="confirm-actions">
+            <button class="btn-cancel-config" onclick="cancelIPv6()">✕ CANCEL</button>
+            <button class="btn-confirm" onclick="applyIPv6()">✓ CONFIRM &amp; APPLY</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: TERMINAL OUTPUT -->
+      <div class="terminal" id="ipv6-terminal-wrap">
+        <div class="terminal-header">
+          <div class="term-dot r"></div>
+          <div class="term-dot y"></div>
+          <div class="term-dot g"></div>
+          <span class="terminal-title">APPLY OUTPUT — IPv6 PUSH LOG</span>
+        </div>
+        <div class="terminal-body" id="ipv6-terminal"></div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:24px;">
+        <div class="table-header">
+          <span class="table-title">Applied IPv6 Configurations</span>
+          <button class="btn-sm btn-outline" onclick="resetIPv6()">+ NEW CONFIG</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Device</th><th>Interface</th><th>IPv6 Address</th><th>Prefix</th><th>Type</th><th>Applied At</th></tr>
+          </thead>
+          <tbody id="ipv6-history"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- OSPF PANEL -->
+    <div id="panel-ospf" class="panel">
+      <div class="panel-title"><span class="pt-icon">🔶</span> OSPF Configuration</div>
+      <div class="panel-desc">// OPEN SHORTEST PATH FIRST — LINK-STATE ROUTING PROTOCOL (RFC 2328 / RFC 5340)</div>
+
+      <!-- STEP BAR -->
+      <div class="step-bar">
+        <div class="step-item active" id="ospf-step1-indicator">
+          <div class="step-num">1</div>
+          <span>Build Configuration</span>
+        </div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="ospf-step2-indicator">
+          <div class="step-num">2</div>
+          <span>Review &amp; Confirm</span>
+        </div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="ospf-step3-indicator">
+          <div class="step-num">3</div>
+          <span>Apply to Device</span>
+        </div>
+      </div>
+
+      <!-- STEP 1: FORM -->
+      <div id="ospf-step1">
+        <div class="config-grid">
+
+          <!-- LEFT CARD: Device -->
+          <div class="config-card">
+            <div class="config-card-header">
+              <span class="config-card-icon">🖥</span>
+              <span class="config-card-title">Device &amp; OSPF Process</span>
+            </div>
+            <div class="config-card-body">
+              <div class="form-field">
+                <label>Target Device</label>
+                <select id="ospf-device">
+                  <option value="">-- Select Device --</option>
+                  <option>RTR-CORE-01 (192.168.1.1)</option>
+                  <option>RTR-CORE-02 (192.168.1.2)</option>
+                  <option>SW-DIST-01 (192.168.2.1)</option>
+                  <option>SW-DIST-02 (192.168.2.2)</option>
+                  <option>FW-EDGE-01 (10.0.0.1)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Vendor</label>
+                <select id="ospf-vendor">
+                  <option>Cisco IOS</option>
+                  <option>Cisco NXOS</option>
+                  <option>Juniper JunOS</option>
+                  <option>Arista EOS</option>
+                  <option>Huawei VRP</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>OSPF Process ID</label>
+                  <input type="number" id="ospf-pid" placeholder="1" min="1" max="65535" value="1"/>
+                </div>
+                <div class="form-field">
+                  <label>OSPF Version</label>
+                  <select id="ospf-ver">
+                    <option value="2">OSPFv2 (IPv4)</option>
+                    <option value="3">OSPFv3 (IPv6)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Router ID</label>
+                <input type="text" id="ospf-rid" placeholder="1.1.1.1" />
+              </div>
+              <div class="form-field">
+                <label>Reference Bandwidth (Mbps)</label>
+                <input type="number" id="ospf-bw" placeholder="100000" value="100000"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT CARD: Area & Network -->
+          <div class="config-card">
+            <div class="config-card-header">
+              <span class="config-card-icon">🗺</span>
+              <span class="config-card-title">Area &amp; Network Settings</span>
+            </div>
+            <div class="config-card-body">
+              <div class="form-row">
+                <div class="form-field">
+                  <label>Area ID</label>
+                  <input type="text" id="ospf-area" placeholder="0 or 0.0.0.0" value="0"/>
+                </div>
+                <div class="form-field">
+                  <label>Area Type</label>
+                  <select id="ospf-area-type">
+                    <option>Backbone (Area 0)</option>
+                    <option>Stub</option>
+                    <option>Totally Stub</option>
+                    <option>NSSA</option>
+                    <option>Totally NSSA</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Network / Interface</label>
+                <input type="text" id="ospf-network" placeholder="10.0.0.0 0.0.0.255" />
+              </div>
+              <div class="form-field">
+                <label>Passive Interface (optional)</label>
+                <select id="ospf-passive">
+                  <option value="">-- None --</option>
+                  <option>GigabitEthernet0/0</option>
+                  <option>GigabitEthernet0/1</option>
+                  <option>GigabitEthernet0/2</option>
+                  <option>Loopback0</option>
+                  <option>default (all interfaces)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>Hello Interval (s)</label>
+                  <input type="number" id="ospf-hello" placeholder="10" value="10"/>
+                </div>
+                <div class="form-field">
+                  <label>Dead Interval (s)</label>
+                  <input type="number" id="ospf-dead" placeholder="40" value="40"/>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>Priority</label>
+                  <input type="number" id="ospf-priority" placeholder="1" value="1" min="0" max="255"/>
+                </div>
+                <div class="form-field">
+                  <label>Cost (optional)</label>
+                  <input type="number" id="ospf-cost" placeholder="auto"/>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADVANCED OPTIONS ROW -->
+        <div class="config-card" style="margin-bottom:20px;">
+          <div class="config-card-header">
+            <span class="config-card-icon">🔐</span>
+            <span class="config-card-title">Advanced Options</span>
+          </div>
+          <div class="config-card-body">
+            <div class="form-row">
+              <div class="form-field">
+                <label>Authentication</label>
+                <select id="ospf-auth">
+                  <option value="none">None</option>
+                  <option value="simple">Simple (Type 1)</option>
+                  <option value="md5">MD5 (Type 2)</option>
+                  <option value="sha">SHA-HMAC (OSPFv3)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Auth Key / Password</label>
+                <input type="text" id="ospf-auth-key" placeholder="Leave blank if no auth"/>
+              </div>
+              <div class="form-field">
+                <label>Redistribution</label>
+                <select id="ospf-redist">
+                  <option value="none">None</option>
+                  <option value="connected">Connected</option>
+                  <option value="static">Static</option>
+                  <option value="bgp">BGP</option>
+                  <option value="eigrp">EIGRP</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Default Route</label>
+                <select id="ospf-default">
+                  <option value="none">None</option>
+                  <option value="always">Originate Always</option>
+                  <option value="conditional">Originate Conditional</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-actions" style="margin-top:4px">
+              <button class="btn-apply" onclick="generateOSPF()">⚡ GENERATE CONFIG</button>
+              <button class="btn-reset" onclick="resetOSPF()">RESET</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: PREVIEW + CONFIRM -->
+      <div class="config-preview" id="ospf-preview">
+        <div class="preview-header">
+          <div class="preview-header-left">
+            <div class="term-dot r"></div>
+            <div class="term-dot y"></div>
+            <div class="term-dot g"></div>
+            <span class="preview-label">GENERATED OSPF CONFIG — REVIEW BEFORE APPLYING</span>
+          </div>
+          <span class="preview-tag">⚠ PENDING APPROVAL</span>
+        </div>
+        <div class="preview-body" id="ospf-preview-body"></div>
+        <div class="preview-footer">
+          <div class="preview-warning">
+            ⚠ OSPF changes affect routing. Review all parameters before pushing to device.
+          </div>
+          <div class="confirm-actions">
+            <button class="btn-cancel-config" onclick="cancelOSPF()">✕ CANCEL</button>
+            <button class="btn-confirm" onclick="applyOSPF()">✓ CONFIRM &amp; APPLY</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: TERMINAL -->
+      <div class="terminal" id="ospf-terminal-wrap">
+        <div class="terminal-header">
+          <div class="term-dot r"></div>
+          <div class="term-dot y"></div>
+          <div class="term-dot g"></div>
+          <span class="terminal-title">APPLY OUTPUT — OSPF PUSH LOG</span>
+        </div>
+        <div class="terminal-body" id="ospf-terminal"></div>
+      </div>
+
+      <!-- HISTORY TABLE -->
+      <div class="table-wrap" style="margin-top:24px;">
+        <div class="table-header">
+          <span class="table-title">Applied OSPF Configurations</span>
+          <button class="btn-sm btn-outline" onclick="resetOSPF()">+ NEW CONFIG</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Device</th><th>Process ID</th><th>Router ID</th><th>Area</th><th>Network</th><th>Auth</th><th>Applied At</th></tr>
+          </thead>
+          <tbody id="ospf-history"></tbody>
+        </table>
+      </div>
+    </div>
+
+
+    <!-- BGP PANEL -->
+    <div id="panel-bgp" class="panel">
+      <div class="panel-title"><span class="pt-icon">🟣</span> BGP Configuration</div>
+      <div class="panel-desc">// BORDER GATEWAY PROTOCOL — PATH-VECTOR ROUTING (RFC 4271 / RFC 4760)</div>
+
+      <!-- STEP BAR -->
+      <div class="step-bar">
+        <div class="step-item active" id="bgp-step1-indicator"><div class="step-num">1</div><span>Build Configuration</span></div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="bgp-step2-indicator"><div class="step-num">2</div><span>Review &amp; Confirm</span></div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="bgp-step3-indicator"><div class="step-num">3</div><span>Apply to Device</span></div>
+      </div>
+
+      <!-- STEP 1: FORM -->
+      <div id="bgp-step1">
+        <div class="config-grid">
+
+          <!-- LEFT: Local Router -->
+          <div class="config-card">
+            <div class="config-card-header">
+              <span class="config-card-icon">🖥</span>
+              <span class="config-card-title">Local Router &amp; BGP Process</span>
+            </div>
+            <div class="config-card-body">
+              <div class="form-field">
+                <label>Target Device</label>
+                <select id="bgp-device">
+                  <option value="">-- Select Device --</option>
+                  <option>RTR-CORE-01 (192.168.1.1)</option>
+                  <option>RTR-CORE-02 (192.168.1.2)</option>
+                  <option>SW-DIST-01 (192.168.2.1)</option>
+                  <option>FW-EDGE-01 (10.0.0.1)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Vendor</label>
+                <select id="bgp-vendor">
+                  <option>Cisco IOS</option>
+                  <option>Cisco NXOS</option>
+                  <option>Juniper JunOS</option>
+                  <option>Arista EOS</option>
+                  <option>Huawei VRP</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>Local AS Number</label>
+                  <input type="text" id="bgp-local-as" placeholder="65001"/>
+                </div>
+                <div class="form-field">
+                  <label>Router ID</label>
+                  <input type="text" id="bgp-rid" placeholder="1.1.1.1"/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>BGP Address Family</label>
+                <select id="bgp-af">
+                  <option value="ipv4">IPv4 Unicast</option>
+                  <option value="ipv6">IPv6 Unicast</option>
+                  <option value="vpnv4">VPNv4 (MPLS L3VPN)</option>
+                  <option value="evpn">L2VPN EVPN</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>BGP Type</label>
+                <select id="bgp-type">
+                  <option value="ebgp">eBGP (External)</option>
+                  <option value="ibgp">iBGP (Internal)</option>
+                  <option value="rr">iBGP Route Reflector</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Keepalive / Hold Timer (s)</label>
+                <input type="text" id="bgp-timers" placeholder="60 180"/>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: Neighbor -->
+          <div class="config-card">
+            <div class="config-card-header">
+              <span class="config-card-icon">🤝</span>
+              <span class="config-card-title">Neighbor / Peer Configuration</span>
+            </div>
+            <div class="config-card-body">
+              <div class="form-row">
+                <div class="form-field">
+                  <label>Neighbor IP</label>
+                  <input type="text" id="bgp-nbr-ip" placeholder="203.0.113.1"/>
+                </div>
+                <div class="form-field">
+                  <label>Remote AS</label>
+                  <input type="text" id="bgp-nbr-as" placeholder="65002"/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Neighbor Description</label>
+                <input type="text" id="bgp-nbr-desc" placeholder="ISP-PEER-01"/>
+              </div>
+              <div class="form-field">
+                <label>Update Source Interface</label>
+                <select id="bgp-update-src">
+                  <option value="">-- None --</option>
+                  <option>Loopback0</option>
+                  <option>Loopback1</option>
+                  <option>GigabitEthernet0/0</option>
+                  <option>GigabitEthernet0/1</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>EBGP Multihop (TTL)</label>
+                  <input type="number" id="bgp-multihop" placeholder="1 (direct)" min="1" max="255"/>
+                </div>
+                <div class="form-field">
+                  <label>Next-Hop Self</label>
+                  <select id="bgp-nhs">
+                    <option value="no">Disabled</option>
+                    <option value="yes">Enabled</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Authentication (MD5 Password)</label>
+                <input type="text" id="bgp-auth-key" placeholder="Leave blank if none"/>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>Route Policy IN</label>
+                  <input type="text" id="bgp-policy-in" placeholder="POLICY-IN"/>
+                </div>
+                <div class="form-field">
+                  <label>Route Policy OUT</label>
+                  <input type="text" id="bgp-policy-out" placeholder="POLICY-OUT"/>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- NETWORK & ADVANCED -->
+        <div class="config-card" style="margin-bottom:20px;">
+          <div class="config-card-header">
+            <span class="config-card-icon">📡</span>
+            <span class="config-card-title">Network Advertisements &amp; Advanced</span>
+          </div>
+          <div class="config-card-body">
+            <div class="form-row">
+              <div class="form-field">
+                <label>Advertise Network (CIDR)</label>
+                <input type="text" id="bgp-network" placeholder="10.0.0.0/8"/>
+              </div>
+              <div class="form-field">
+                <label>Redistribute</label>
+                <select id="bgp-redist">
+                  <option value="none">None</option>
+                  <option value="connected">Connected</option>
+                  <option value="static">Static</option>
+                  <option value="ospf 1">OSPF</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Route Reflector Client</label>
+                <select id="bgp-rr-client">
+                  <option value="no">No</option>
+                  <option value="yes">Yes</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Soft Reconfiguration</label>
+                <select id="bgp-soft-reconfig">
+                  <option value="yes">Enabled (inbound)</option>
+                  <option value="no">Disabled</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-actions" style="margin-top:4px">
+              <button class="btn-apply" onclick="generateBGP()">⚡ GENERATE CONFIG</button>
+              <button class="btn-reset" onclick="resetBGP()">RESET</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 2: PREVIEW -->
+      <div class="config-preview" id="bgp-preview">
+        <div class="preview-header">
+          <div class="preview-header-left">
+            <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+            <span class="preview-label">GENERATED BGP CONFIG — REVIEW BEFORE APPLYING</span>
+          </div>
+          <span class="preview-tag">⚠ PENDING APPROVAL</span>
+        </div>
+        <div class="preview-body" id="bgp-preview-body"></div>
+        <div class="preview-footer">
+          <div class="preview-warning">⚠ BGP changes affect internet/WAN routing. Verify peer ASN and policies before applying.</div>
+          <div class="confirm-actions">
+            <button class="btn-cancel-config" onclick="cancelBGP()">✕ CANCEL</button>
+            <button class="btn-confirm" onclick="applyBGP()">✓ CONFIRM &amp; APPLY</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- STEP 3: TERMINAL -->
+      <div class="terminal" id="bgp-terminal-wrap">
+        <div class="terminal-header">
+          <div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div>
+          <span class="terminal-title">APPLY OUTPUT — BGP PUSH LOG</span>
+        </div>
+        <div class="terminal-body" id="bgp-terminal"></div>
+      </div>
+
+      <!-- HISTORY -->
+      <div class="table-wrap" style="margin-top:24px;">
+        <div class="table-header">
+          <span class="table-title">Applied BGP Configurations</span>
+          <button class="btn-sm btn-outline" onclick="resetBGP()">+ NEW CONFIG</button>
+        </div>
+        <table>
+          <thead>
+            <tr><th>Device</th><th>Local AS</th><th>Router-ID</th><th>Neighbor</th><th>Remote AS</th><th>AF</th><th>Type</th><th>Applied At</th></tr>
+          </thead>
+          <tbody id="bgp-history"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+         MPLS L3VPN PANEL
+    ═══════════════════════════════════════════════ -->
+    <div id="panel-mplsl3vpn" class="panel">
+      <div class="panel-title"><span class="pt-icon">🟠</span> MPLS L3VPN Configuration</div>
+      <div class="panel-desc">// BGP/MPLS IP VPN — LAYER 3 VPN SERVICE (RFC 4364 / RFC 4760)</div>
+
+      <div class="step-bar">
+        <div class="step-item active" id="l3vpn-step1-indicator"><div class="step-num">1</div><span>Build Configuration</span></div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="l3vpn-step2-indicator"><div class="step-num">2</div><span>Review &amp; Confirm</span></div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="l3vpn-step3-indicator"><div class="step-num">3</div><span>Apply to Device</span></div>
+      </div>
+
+      <div id="l3vpn-step1">
+        <div class="config-grid">
+          <!-- LEFT: PE Device & VRF -->
+          <div class="config-card">
+            <div class="config-card-header"><span class="config-card-icon">🖥</span><span class="config-card-title">PE Device &amp; VRF Definition</span></div>
+            <div class="config-card-body">
+              <div class="form-field">
+                <label>PE Device</label>
+                <select id="l3vpn-device">
+                  <option value="">-- Select PE Router --</option>
+                  <option>RTR-CORE-01 (192.168.1.1)</option>
+                  <option>RTR-CORE-02 (192.168.1.2)</option>
+                  <option>FW-EDGE-01 (10.0.0.1)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Vendor</label>
+                <select id="l3vpn-vendor">
+                  <option>Cisco IOS</option>
+                  <option>Cisco NXOS</option>
+                  <option>Juniper JunOS</option>
+                  <option>Huawei VRP</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>VRF Name</label>
+                <input type="text" id="l3vpn-vrf" placeholder="CUST-A-VRF"/>
+              </div>
+              <div class="form-field">
+                <label>Customer / Tenant Name</label>
+                <input type="text" id="l3vpn-customer" placeholder="Customer-A"/>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>Route Distinguisher (RD)</label>
+                  <input type="text" id="l3vpn-rd" placeholder="65001:100"/>
+                </div>
+                <div class="form-field">
+                  <label>Route Target Export (RT)</label>
+                  <input type="text" id="l3vpn-rt-exp" placeholder="65001:100"/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Route Target Import (RT)</label>
+                <input type="text" id="l3vpn-rt-imp" placeholder="65001:100"/>
+              </div>
+              <div class="form-field">
+                <label>VRF Address Family</label>
+                <select id="l3vpn-af">
+                  <option value="ipv4">IPv4 Unicast</option>
+                  <option value="ipv6">IPv6 Unicast</option>
+                  <option value="both">Both IPv4 &amp; IPv6</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: CE-facing & BGP -->
+          <div class="config-card">
+            <div class="config-card-header"><span class="config-card-icon">🔌</span><span class="config-card-title">CE-facing Interface &amp; BGP Peering</span></div>
+            <div class="config-card-body">
+              <div class="form-field">
+                <label>CE-facing Interface (PE side)</label>
+                <select id="l3vpn-intf">
+                  <option>GigabitEthernet0/1</option>
+                  <option>GigabitEthernet0/2</option>
+                  <option>TenGigabitEthernet1/0/1</option>
+                  <option>GigabitEthernet0/0.100 (subintf)</option>
+                  <option>GigabitEthernet0/0.200 (subintf)</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>PE IP (CE-facing)</label>
+                  <input type="text" id="l3vpn-pe-ip" placeholder="10.1.1.1/30"/>
+                </div>
+                <div class="form-field">
+                  <label>CE IP (Peer)</label>
+                  <input type="text" id="l3vpn-ce-ip" placeholder="10.1.1.2"/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>CE-PE Routing Protocol</label>
+                <select id="l3vpn-ce-proto">
+                  <option value="bgp">BGP</option>
+                  <option value="ospf">OSPF</option>
+                  <option value="static">Static Route</option>
+                  <option value="connected">Connected Only</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>CE AS (if BGP)</label>
+                  <input type="text" id="l3vpn-ce-as" placeholder="65100"/>
+                </div>
+                <div class="form-field">
+                  <label>PE BGP AS</label>
+                  <input type="text" id="l3vpn-pe-as" placeholder="65001"/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>MPLS LDP / Segment Routing</label>
+                <select id="l3vpn-mpls-sig">
+                  <option value="ldp">LDP (Label Distribution Protocol)</option>
+                  <option value="sr">Segment Routing (SR-MPLS)</option>
+                  <option value="rsvp">RSVP-TE</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>BGP Route Reflector (PE side)</label>
+                <input type="text" id="l3vpn-rr" placeholder="10.0.0.1 (leave blank if none)"/>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- ADVANCED -->
+        <div class="config-card" style="margin-bottom:20px;">
+          <div class="config-card-header"><span class="config-card-icon">⚙</span><span class="config-card-title">Advanced &amp; QoS Options</span></div>
+          <div class="config-card-body">
+            <div class="form-row">
+              <div class="form-field">
+                <label>Maximum Routes in VRF</label>
+                <input type="number" id="l3vpn-maxroutes" placeholder="10000"/>
+              </div>
+              <div class="form-field">
+                <label>Import Route-Map</label>
+                <input type="text" id="l3vpn-import-map" placeholder="CUST-A-IMPORT"/>
+              </div>
+              <div class="form-field">
+                <label>Export Route-Map</label>
+                <input type="text" id="l3vpn-export-map" placeholder="CUST-A-EXPORT"/>
+              </div>
+              <div class="form-field">
+                <label>VRF QoS Policy</label>
+                <select id="l3vpn-qos">
+                  <option value="none">None</option>
+                  <option value="gold">Gold (EF/Premium)</option>
+                  <option value="silver">Silver (AF)</option>
+                  <option value="bronze">Bronze (BE)</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-actions" style="margin-top:4px">
+              <button class="btn-apply" onclick="generateL3VPN()">⚡ GENERATE CONFIG</button>
+              <button class="btn-reset" onclick="resetL3VPN()">RESET</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-preview" id="l3vpn-preview">
+        <div class="preview-header">
+          <div class="preview-header-left"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><span class="preview-label">GENERATED MPLS L3VPN CONFIG — REVIEW BEFORE APPLYING</span></div>
+          <span class="preview-tag">⚠ PENDING APPROVAL</span>
+        </div>
+        <div class="preview-body" id="l3vpn-preview-body"></div>
+        <div class="preview-footer">
+          <div class="preview-warning">⚠ L3VPN changes affect customer routing isolation. Verify RD/RT values before applying.</div>
+          <div class="confirm-actions">
+            <button class="btn-cancel-config" onclick="cancelL3VPN()">✕ CANCEL</button>
+            <button class="btn-confirm" onclick="applyL3VPN()">✓ CONFIRM &amp; APPLY</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="terminal" id="l3vpn-terminal-wrap">
+        <div class="terminal-header"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><span class="terminal-title">APPLY OUTPUT — MPLS L3VPN PUSH LOG</span></div>
+        <div class="terminal-body" id="l3vpn-terminal"></div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:24px;">
+        <div class="table-header">
+          <span class="table-title">Applied MPLS L3VPN Configurations</span>
+          <button class="btn-sm btn-outline" onclick="resetL3VPN()">+ NEW CONFIG</button>
+        </div>
+        <table>
+          <thead><tr><th>Device</th><th>VRF</th><th>Customer</th><th>RD</th><th>RT Export</th><th>CE Protocol</th><th>MPLS Signaling</th><th>Applied At</th></tr></thead>
+          <tbody id="l3vpn-history"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- ═══════════════════════════════════════════════
+         MPLS L2VPN PANEL
+    ═══════════════════════════════════════════════ -->
+    <div id="panel-mplsl2vpn" class="panel">
+      <div class="panel-title"><span class="pt-icon">🟤</span> MPLS L2VPN Configuration</div>
+      <div class="panel-desc">// PSEUDOWIRE &amp; VPLS — LAYER 2 VPN SERVICE (RFC 4447 / RFC 4761 / RFC 4762)</div>
+
+      <div class="step-bar">
+        <div class="step-item active" id="l2vpn-step1-indicator"><div class="step-num">1</div><span>Build Configuration</span></div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="l2vpn-step2-indicator"><div class="step-num">2</div><span>Review &amp; Confirm</span></div>
+        <div class="step-arrow"></div>
+        <div class="step-item" id="l2vpn-step3-indicator"><div class="step-num">3</div><span>Apply to Device</span></div>
+      </div>
+
+      <div id="l2vpn-step1">
+        <div class="config-grid">
+          <!-- LEFT: Device & Service Type -->
+          <div class="config-card">
+            <div class="config-card-header"><span class="config-card-icon">🖥</span><span class="config-card-title">Device &amp; L2VPN Service Type</span></div>
+            <div class="config-card-body">
+              <div class="form-field">
+                <label>PE Device</label>
+                <select id="l2vpn-device">
+                  <option value="">-- Select PE Router --</option>
+                  <option>RTR-CORE-01 (192.168.1.1)</option>
+                  <option>RTR-CORE-02 (192.168.1.2)</option>
+                  <option>FW-EDGE-01 (10.0.0.1)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Vendor</label>
+                <select id="l2vpn-vendor">
+                  <option>Cisco IOS</option>
+                  <option>Cisco NXOS</option>
+                  <option>Juniper JunOS</option>
+                  <option>Huawei VRP</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>L2VPN Service Type</label>
+                <select id="l2vpn-type" onchange="updateL2VPNFields()">
+                  <option value="vpws">VPWS — Virtual Private Wire Service (P2P)</option>
+                  <option value="vpls">VPLS — Virtual Private LAN Service (MP2MP)</option>
+                  <option value="evpn-vpws">EVPN-VPWS (RFC 8214)</option>
+                  <option value="evpn-vpls">EVPN-VPLS / MAC-VRF</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Pseudowire Signaling</label>
+                <select id="l2vpn-pw-sig">
+                  <option value="ldp">LDP (Targeted)</option>
+                  <option value="bgp">BGP (RFC 4761)</option>
+                  <option value="evpn">EVPN Control Plane</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>VPN / Service ID</label>
+                  <input type="text" id="l2vpn-vcid" placeholder="1001"/>
+                </div>
+                <div class="form-field">
+                  <label>Service Name</label>
+                  <input type="text" id="l2vpn-name" placeholder="CUST-B-L2"/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Encapsulation</label>
+                <select id="l2vpn-encap">
+                  <option value="ethernet">Ethernet (Port mode)</option>
+                  <option value="vlan">VLAN (802.1Q)</option>
+                  <option value="qinq">QinQ (802.1ad)</option>
+                  <option value="mpls">MPLS Raw</option>
+                </select>
+              </div>
+            </div>
+          </div>
+
+          <!-- RIGHT: AC & PW -->
+          <div class="config-card">
+            <div class="config-card-header"><span class="config-card-icon">🔗</span><span class="config-card-title">Attachment Circuit &amp; Pseudowire</span></div>
+            <div class="config-card-body">
+              <div class="form-field">
+                <label>Attachment Circuit (AC) Interface</label>
+                <select id="l2vpn-ac-intf">
+                  <option>GigabitEthernet0/1</option>
+                  <option>GigabitEthernet0/2</option>
+                  <option>GigabitEthernet0/0.100</option>
+                  <option>GigabitEthernet0/0.200</option>
+                  <option>TenGigabitEthernet1/0/1</option>
+                  <option>Bundle-Ether1</option>
+                </select>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>AC VLAN ID (if VLAN mode)</label>
+                  <input type="number" id="l2vpn-ac-vlan" placeholder="100" min="1" max="4094"/>
+                </div>
+                <div class="form-field">
+                  <label>Outer VLAN (QinQ)</label>
+                  <input type="number" id="l2vpn-ac-vlan2" placeholder="200" min="1" max="4094"/>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>Remote PE IP (Pseudowire Peer)</label>
+                <input type="text" id="l2vpn-peer-ip" placeholder="10.0.0.2"/>
+              </div>
+              <div id="l2vpn-vpls-fields">
+                <div class="form-field">
+                  <label>VPLS Instance / Bridge Domain</label>
+                  <input type="text" id="l2vpn-vpls-id" placeholder="VPLS-1001"/>
+                </div>
+                <div class="form-row">
+                  <div class="form-field">
+                    <label>BGP RD (VPLS/EVPN)</label>
+                    <input type="text" id="l2vpn-rd" placeholder="65001:1001"/>
+                  </div>
+                  <div class="form-field">
+                    <label>BGP RT (VPLS/EVPN)</label>
+                    <input type="text" id="l2vpn-rt" placeholder="65001:1001"/>
+                  </div>
+                </div>
+              </div>
+              <div class="form-field">
+                <label>MTU</label>
+                <input type="number" id="l2vpn-mtu" placeholder="1500"/>
+              </div>
+              <div class="form-row">
+                <div class="form-field">
+                  <label>PW Control Word</label>
+                  <select id="l2vpn-cw">
+                    <option value="yes">Enabled</option>
+                    <option value="no">Disabled</option>
+                  </select>
+                </div>
+                <div class="form-field">
+                  <label>PW Redundancy</label>
+                  <select id="l2vpn-redundancy">
+                    <option value="none">None</option>
+                    <option value="primary">Primary</option>
+                    <option value="backup">Backup</option>
+                  </select>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- OAM & Advanced -->
+        <div class="config-card" style="margin-bottom:20px;">
+          <div class="config-card-header"><span class="config-card-icon">📡</span><span class="config-card-title">OAM, BFD &amp; Advanced Options</span></div>
+          <div class="config-card-body">
+            <div class="form-row">
+              <div class="form-field">
+                <label>BFD for PW</label>
+                <select id="l2vpn-bfd">
+                  <option value="no">Disabled</option>
+                  <option value="yes">Enabled</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>VCCV / OAM</label>
+                <select id="l2vpn-oam">
+                  <option value="none">None</option>
+                  <option value="vccv-ping">VCCV Ping</option>
+                  <option value="y1731">Y.1731 MEP</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>MAC Learning</label>
+                <select id="l2vpn-mac">
+                  <option value="yes">Enabled</option>
+                  <option value="no">Disabled (static)</option>
+                </select>
+              </div>
+              <div class="form-field">
+                <label>Split Horizon Group</label>
+                <select id="l2vpn-sh">
+                  <option value="no">Disabled</option>
+                  <option value="yes">Enabled</option>
+                </select>
+              </div>
+            </div>
+            <div class="form-actions" style="margin-top:4px">
+              <button class="btn-apply" onclick="generateL2VPN()">⚡ GENERATE CONFIG</button>
+              <button class="btn-reset" onclick="resetL2VPN()">RESET</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="config-preview" id="l2vpn-preview">
+        <div class="preview-header">
+          <div class="preview-header-left"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><span class="preview-label">GENERATED MPLS L2VPN CONFIG — REVIEW BEFORE APPLYING</span></div>
+          <span class="preview-tag">⚠ PENDING APPROVAL</span>
+        </div>
+        <div class="preview-body" id="l2vpn-preview-body"></div>
+        <div class="preview-footer">
+          <div class="preview-warning">⚠ L2VPN changes affect Layer 2 connectivity. Verify VC-ID, peer IP, and encapsulation.</div>
+          <div class="confirm-actions">
+            <button class="btn-cancel-config" onclick="cancelL2VPN()">✕ CANCEL</button>
+            <button class="btn-confirm" onclick="applyL2VPN()">✓ CONFIRM &amp; APPLY</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="terminal" id="l2vpn-terminal-wrap">
+        <div class="terminal-header"><div class="term-dot r"></div><div class="term-dot y"></div><div class="term-dot g"></div><span class="terminal-title">APPLY OUTPUT — MPLS L2VPN PUSH LOG</span></div>
+        <div class="terminal-body" id="l2vpn-terminal"></div>
+      </div>
+
+      <div class="table-wrap" style="margin-top:24px;">
+        <div class="table-header">
+          <span class="table-title">Applied MPLS L2VPN Configurations</span>
+          <button class="btn-sm btn-outline" onclick="resetL2VPN()">+ NEW CONFIG</button>
+        </div>
+        <table>
+          <thead><tr><th>Device</th><th>Service</th><th>Type</th><th>VC-ID</th><th>AC Interface</th><th>Peer PE</th><th>Signaling</th><th>Applied At</th></tr></thead>
+          <tbody id="l2vpn-history"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div><!-- /main-content -->
+</div><!-- /dashboard-page -->
+
+<!-- TOAST -->
+<div class="toast" id="toast">
+  <span class="toast-icon" id="toast-icon">✓</span>
+  <div class="toast-text">
+    <div class="toast-title" id="toast-title"></div>
+    <div class="toast-msg" id="toast-msg"></div>
+  </div>
+</div>
+
+<script data-cfasync="false" src="/cdn-cgi/scripts/5c5dd728/cloudflare-static/email-decode.min.js"></script><script>
+// ── STATE ──────────────────────────────────────────────────────────────
+const users = {}; // email → {username, password}
+let currentUser = null;
+
+const incidents = [
+  { id:'INC-0041', device:'RTR-CORE-01', desc:'BGP session flap to peer 203.0.113.1', sev:'critical', status:'open', opened:'2026-03-11 08:14' },
+  { id:'INC-0040', device:'SW-DIST-02', desc:'CPU utilization >95% — STP recalculation', sev:'critical', status:'inprogress', opened:'2026-03-11 07:55' },
+  { id:'INC-0039', device:'FW-EDGE-01', desc:'ACL misconfiguration blocking OSPF hellos', sev:'high', status:'inprogress', opened:'2026-03-11 06:30' },
+  { id:'INC-0038', device:'RTR-CORE-02', desc:'Interface Gi0/2 CRC error rate elevated', sev:'medium', status:'open', opened:'2026-03-10 23:10' },
+  { id:'INC-0037', device:'SW-DIST-01', desc:'VLAN 20 pruned unexpectedly on trunk', sev:'medium', status:'inprogress', opened:'2026-03-10 21:45' },
+  { id:'INC-0036', device:'RTR-CORE-01', desc:'SNMP trap: link down on Loopback0', sev:'low', status:'open', opened:'2026-03-10 19:00' },
+  { id:'INC-0035', device:'FW-EDGE-01', desc:'NTP sync failure — stratum mismatch', sev:'low', status:'closed', opened:'2026-03-10 15:30' },
+];
+
+const ipv4History = [];
+const ipv6History = [];
+
+// ── AUTH ──────────────────────────────────────────────────────────────
+function switchTab(tab) {
+  document.querySelectorAll('.auth-tab').forEach((t,i)=>{
+    t.classList.toggle('active', (i===0&&tab==='login')||(i===1&&tab==='register'));
+  });
+  document.getElementById('panel-login').classList.toggle('active', tab==='login');
+  document.getElementById('panel-register').classList.toggle('active', tab==='register');
+}
+
+function doRegister() {
+  const email = document.getElementById('reg-email').value.trim();
+  const pass = document.getElementById('reg-pass').value;
+  const pass2 = document.getElementById('reg-pass2').value;
+  const msg = document.getElementById('reg-msg');
+  msg.className = 'auth-message';
+
+  if (!email || !email.includes('@')) { showMsg(msg,'error','Enter a valid email address.'); return; }
+  if (pass.length < 6) { showMsg(msg,'error','Password must be at least 6 characters.'); return; }
+  if (pass !== pass2) { showMsg(msg,'error','Passwords do not match.'); return; }
+  if (users[email]) { showMsg(msg,'error','Account already exists. Please login.'); return; }
+
+  users[email] = { username: email, password: pass };
+  showMsg(msg,'success','✓ Account created! A welcome email has been sent to ' + email);
+  simulateSendEmail(email);
+  setTimeout(()=>{ switchTab('login'); document.getElementById('login-user').value=email; },2000);
+}
+
+function simulateSendEmail(email) {
+  console.log(`[EMAIL SENT] To: ${email} | Subject: Welcome to NetAuto | Credentials: username=${email}`);
+}
+
+function doLogin() {
+  const user = document.getElementById('login-user').value.trim();
+  const pass = document.getElementById('login-pass').value;
+  const msg = document.getElementById('login-msg');
+  const btn = document.getElementById('login-btn');
+  msg.className = 'auth-message';
+
+  if (!user || !pass) { showMsg(msg,'error','Enter username and password.'); return; }
+
+  btn.innerHTML = '<span class="spinner"></span>AUTHENTICATING...';
+  btn.disabled = true;
+
+  setTimeout(()=>{
+    if (users[user] && users[user].password === pass) {
+      currentUser = { email: user, username: user, name: user.split('@')[0] };
+      loginSuccess(false);
+    } else {
+      showMsg(msg,'error','Invalid credentials. Please try again.');
+      btn.innerHTML = 'SIGN IN'; btn.disabled = false;
+    }
+  }, 900);
+}
+
+function loginSuccess(isGoogle = false) {
+  document.getElementById('auth-page').classList.remove('active');
+  document.getElementById('dashboard-page').classList.add('active');
+  const initial = currentUser.email.charAt(0).toUpperCase();
+  const avatar = document.getElementById('nav-avatar');
+  avatar.textContent = initial;
+  if (isGoogle) {
+    avatar.classList.add('google-avatar');
+    document.getElementById('nav-google-badge').style.display = 'inline-flex';
+  } else {
+    avatar.classList.remove('google-avatar');
+    document.getElementById('nav-google-badge').style.display = 'none';
+  }
+  document.getElementById('nav-username').textContent = currentUser.name || currentUser.email.split('@')[0];
+  renderIncidents();
+  const method = isGoogle ? '(Google)' : '';
+  showToast('success','✓ Logged In', `Welcome, ${currentUser.name || currentUser.email.split('@')[0]} ${method}`);
+}
+
+function doLogout() {
+  currentUser = null;
+  document.getElementById('dashboard-page').classList.remove('active');
+  document.getElementById('auth-page').classList.add('active');
+  document.getElementById('login-user').value='';
+  document.getElementById('login-pass').value='';
+  document.getElementById('login-msg').className='auth-message';
+  document.getElementById('nav-google-badge').style.display = 'none';
+  document.getElementById('nav-avatar').classList.remove('google-avatar');
+  switchTab('login');
+}
+
+// ── GOOGLE OAUTH ──────────────────────────────────────────────────────
+let gModalMode = 'login'; // 'login' or 'register'
+
+function openGoogleModal(mode) {
+  gModalMode = mode;
+  document.getElementById('g-modal-overlay').classList.add('open');
+  document.getElementById('g-client-id-section').style.display = 'block';
+  document.getElementById('g-demo-section').style.display = 'block';
+}
+
+function closeGoogleModal() {
+  document.getElementById('g-modal-overlay').classList.remove('open');
+}
+
+function initiateGoogleOAuth() {
+  const clientId = document.getElementById('g-client-id').value.trim();
+
+  if (!clientId || !clientId.includes('apps.googleusercontent.com')) {
+    // No valid client ID — show demo picker instead
+    document.getElementById('g-client-id-section').style.display = 'none';
+    document.getElementById('g-demo-section').style.display = 'block';
+    return;
+  }
+
+  // Real Google OAuth flow
+  closeGoogleModal();
+  const btn = document.getElementById(gModalMode === 'login' ? 'google-login-btn' : 'google-reg-btn');
+  btn.classList.add('loading');
+  btn.textContent = 'Connecting to Google...';
+
+  try {
+    google.accounts.id.initialize({
+      client_id: clientId,
+      callback: handleGoogleCredential,
+      auto_select: false,
+      cancel_on_tap_outside: true,
+    });
+    google.accounts.id.prompt((notification) => {
+      btn.classList.remove('loading');
+      btn.innerHTML = `<div class="g-shimmer"></div><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Continue with Google`;
+      if (notification.isNotDisplayed() || notification.isSkippedMoment()) {
+        showToast('error','Google Auth','Popup blocked or skipped. Try demo accounts.');
+        openGoogleModal(gModalMode);
+      }
+    });
+  } catch(e) {
+    btn.classList.remove('loading');
+    btn.innerHTML = `Continue with Google`;
+    showToast('error','Google Error', 'Failed to initialize. Check Client ID.');
+    openGoogleModal(gModalMode);
+  }
+}
+
+function handleGoogleCredential(response) {
+  // Decode JWT payload (base64 middle part)
+  try {
+    const payload = JSON.parse(atob(response.credential.split('.')[1]));
+    currentUser = {
+      email: payload.email,
+      name: payload.name,
+      picture: payload.picture,
+      provider: 'google'
+    };
+    users[currentUser.email] = { username: currentUser.email, password: null, googleUser: true };
+    loginSuccess(true);
+  } catch(e) {
+    showToast('error','Google Error','Failed to decode credentials.');
+  }
+}
+
+function loginWithDemoGoogle(email, name, color) {
+  closeGoogleModal();
+
+  // Simulate OAuth loading animation
+  const btn = document.getElementById(gModalMode === 'login' ? 'google-login-btn' : 'google-reg-btn');
+  btn.classList.add('loading');
+  btn.innerHTML = `<span class="spinner" style="border-top-color:#4285f4"></span> Signing in with Google...`;
+
+  setTimeout(() => {
+    currentUser = { email, name, provider: 'google', color };
+    users[email] = { username: email, password: null, googleUser: true };
+    btn.classList.remove('loading');
+    btn.innerHTML = `<div class="g-shimmer"></div><svg width="18" height="18" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/><path fill="#34A853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"/><path fill="#FBBC05" d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"/><path fill="#EA4335" d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"/></svg>Continue with Google`;
+
+    // Set custom avatar color
+    const avatar = document.getElementById('nav-avatar');
+    avatar.style.background = `linear-gradient(135deg, ${color}, #34a853)`;
+    loginSuccess(true);
+  }, 1200);
+}
+
+// Close modal on overlay click
+document.getElementById('g-modal-overlay').addEventListener('click', function(e) {
+  if (e.target === this) closeGoogleModal();
+});
+
+function showMsg(el, type, text) {
+  el.className = 'auth-message ' + type;
+  el.textContent = text;
+}
+
+// ── NAVIGATION ──────────────────────────────────────────────────────
+function showPanel(name) {
+  document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
+  document.getElementById('panel-'+name).classList.add('active');
+  document.querySelectorAll('.nav-item').forEach(n=>n.classList.remove('active'));
+  if (name==='incidents') document.getElementById('nav-incidents').classList.add('active');
+  else document.getElementById('nav-config').classList.add('active');
+  closeDropdown();
+}
+
+function toggleDropdown() {
+  document.getElementById('nav-config').classList.toggle('open');
+}
+function closeDropdown() {
+  document.getElementById('nav-config').classList.remove('open');
+}
+document.addEventListener('click', e=>{
+  if (!e.target.closest('#nav-config')) closeDropdown();
+});
+
+// ── INCIDENTS ──────────────────────────────────────────────────────
+function renderIncidents() {
+  const tbody = document.getElementById('incidents-tbody');
+  tbody.innerHTML = incidents.map(i=>`
+    <tr>
+      <td class="code-cell">${i.id}</td>
+      <td>${i.device}</td>
+      <td>${i.desc}</td>
+      <td><span class="badge badge-${i.sev}">${i.sev.toUpperCase()}</span></td>
+      <td><span class="badge badge-${i.status}">${i.status==='inprogress'?'IN PROGRESS':i.status.toUpperCase()}</span></td>
+      <td style="color:var(--text2);font-size:11px">${i.opened}</td>
+    </tr>
+  `).join('');
+}
+
+function refreshIncidents() {
+  showToast('info','↻ Refreshing','Polling network devices for new incidents...');
+}
+
+function addIncident() {
+  const id = 'INC-' + String(Math.floor(Math.random()*1000)).padStart(4,'0');
+  incidents.unshift({ id, device:'MANUAL-ADD', desc:'New incident (edit me)', sev:'medium', status:'open', opened:now() });
+  renderIncidents();
+  showToast('success','+ Added', 'New incident ' + id + ' created.');
+}
+
+// ── IPv4 ─────────────────────────────────────────────────────────────
+let ipv4Config = null; // holds generated config data
+
+function setIPv4Step(step) {
+  ['step1','step2','step3'].forEach((s,i)=>{
+    const el = document.getElementById('ipv4-'+s+'-indicator');
+    el.classList.remove('active','done');
+    if (i+1 < step) el.classList.add('done');
+    if (i+1 === step) el.classList.add('active');
+  });
+}
+
+function generateIPv4() {
+  const device = document.getElementById('ipv4-device').value;
+  const vendor = document.getElementById('ipv4-vendor').value;
+  const intf   = document.getElementById('ipv4-intf').value;
+  const addr   = document.getElementById('ipv4-addr').value.trim();
+  const mask   = document.getElementById('ipv4-mask').value.trim();
+  const gw     = document.getElementById('ipv4-gw').value.trim();
+  const state  = document.getElementById('ipv4-state').value;
+  const desc   = document.getElementById('ipv4-desc').value.trim();
+
+  if (!device) { showToast('error','⚠ Error','Please select a target device.'); return; }
+  if (!addr)   { showToast('error','⚠ Error','IP Address is required.'); return; }
+  if (!mask)   { showToast('error','⚠ Error','Subnet Mask is required.'); return; }
+
+  ipv4Config = { device, vendor, intf, addr, mask, gw, state, desc };
+
+  // Build config lines for preview
+  let lines = [];
+  const isUp = state.includes('no shutdown');
+
+  if (vendor === 'Juniper JunOS') {
+    lines = [
+      { kw: true,  cmd: `set interfaces ${intf} description "${desc || 'NetAuto-managed'}"` },
+      { kw: true,  cmd: `set interfaces ${intf} unit 0 family inet address ${addr}/${maskToCIDR(mask)}` },
+      gw ? { kw: false, cmd: `set routing-options static route 0.0.0.0/0 next-hop ${gw}` } : null,
+      { kw: false, cmd: `set interfaces ${intf} ${isUp ? 'enable' : 'disable'}` },
+      { kw: false, cmd: `commit` },
+    ];
+  } else if (vendor === 'Huawei VRP') {
+    lines = [
+      { kw: true,  cmd: `system-view` },
+      { kw: true,  cmd: `interface ${intf}` },
+      desc ? { kw: false, cmd: `description ${desc}` } : null,
+      { kw: true,  cmd: `ip address ${addr} ${mask}` },
+      gw ? { kw: false, cmd: `ip route-static 0.0.0.0 0.0.0.0 ${gw}` } : null,
+      { kw: false, cmd: isUp ? 'undo shutdown' : 'shutdown' },
+      { kw: false, cmd: `return` },
+      { kw: false, cmd: `save` },
+    ];
+  } else {
+    lines = [
+      { kw: true,  cmd: `configure terminal` },
+      { kw: true,  cmd: `interface ${intf}` },
+      desc ? { kw: false, cmd: ` description ${desc}` } : null,
+      { kw: true,  cmd: ` ip address ${addr} ${mask}` },
+      gw ? { kw: false, cmd: ` ip route 0.0.0.0 0.0.0.0 ${gw}` } : null,
+      { kw: false, cmd: ` ${isUp ? 'no shutdown' : 'shutdown'}` },
+      { kw: false, cmd: `end` },
+      { kw: false, cmd: `write memory` },
+    ];
+  }
+
+  ipv4Config.lines = lines.filter(Boolean);
+  renderPreview('ipv4', ipv4Config.lines, device, vendor);
+  setIPv4Step(2);
+  document.getElementById('ipv4-terminal-wrap').classList.remove('visible');
+  showToast('info','⚡ Config Generated','Review the configuration before applying.');
+}
+
+function renderPreview(proto, lines, device, vendor) {
+  const preview = document.getElementById(proto+'-preview');
+  const body    = document.getElementById(proto+'-preview-body');
+  preview.classList.add('visible');
+
+  const header = [
+    { kw: false, cmd: `! ── Generated by NetAuto ── ${now()}` },
+    { kw: false, cmd: `! Device : ${device}` },
+    { kw: false, cmd: `! Vendor : ${vendor}` },
+    { kw: false, cmd: `! ──────────────────────────────` },
+  ];
+
+  body.innerHTML = [...header, ...lines].map((l, i) => `
+    <div class="preview-line">
+      <span class="pl-num">${String(i+1).padStart(2,'0')}</span>
+      <span class="pl-cmd ${l.kw ? 'kw' : l.cmd.startsWith('!') ? 'comment' : ''}">${escHtml(l.cmd)}</span>
+    </div>
+  `).join('');
+  preview.scrollIntoView({ behavior:'smooth', block:'nearest' });
+}
+
+function cancelIPv4() {
+  document.getElementById('ipv4-preview').classList.remove('visible');
+  document.getElementById('ipv4-terminal-wrap').classList.remove('visible');
+  ipv4Config = null;
+  setIPv4Step(1);
+  showToast('info','✕ Cancelled','Configuration discarded.');
+}
+
+function applyIPv4() {
+  if (!ipv4Config) return;
+  document.getElementById('ipv4-preview').classList.remove('visible');
+  document.getElementById('ipv4-terminal-wrap').classList.add('visible');
+  setIPv4Step(3);
+
+  const term  = document.getElementById('ipv4-terminal');
+  const { device, vendor, intf, addr, mask } = ipv4Config;
+  term.innerHTML = '';
+
+  const pushLines = [
+    { t:0,    c:'info',    l:`// Initiating SSH connection to ${device}...` },
+    { t:400,  c:'',        l:`// Vendor: ${vendor} | Auth: key-based` },
+    { t:800,  c:'success', l:`// ✓ Session established.` },
+    { t:1100, c:'info',    l:`// Entering configuration mode...` },
+    ...ipv4Config.lines.map((ln,i)=>({ t:1400+i*220, c:'', l: ln.cmd.trim() })),
+    { t:1400+ipv4Config.lines.length*220+200, c:'info',    l:`// Verifying interface state...` },
+    { t:1400+ipv4Config.lines.length*220+600, c:'success', l:`// ✓ Verification OK — ${intf} is UP` },
+    { t:1400+ipv4Config.lines.length*220+900, c:'success', l:`// ✓ Configuration committed and saved.` },
+  ];
+
+  pushLines.forEach(({ t, c, l }) => {
+    setTimeout(() => {
+      const d = document.createElement('div');
+      d.className = 'term-line' + (c ? ' '+c : '');
+      d.textContent = l;
+      term.appendChild(d);
+      term.scrollTop = term.scrollHeight;
+    }, t);
+  });
+
+  const doneAt = 1400 + ipv4Config.lines.length*220 + 1000;
+  setTimeout(() => {
+    ipv4History.unshift({ device: device.split(' ')[0], intf, addr, mask, status:'UP', at: now() });
+    renderIPv4History();
+    showToast('success','✓ IPv4 Applied', `${intf} configured on ${device.split(' ')[0]}`);
+    ipv4Config = null;
+  }, doneAt);
+}
+
+function renderIPv4History() {
+  const tbody = document.getElementById('ipv4-history');
+  if (!ipv4History.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text3);font-size:11px">No configurations applied yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = ipv4History.map(r=>`
+    <tr>
+      <td>${r.device}</td>
+      <td class="code-cell">${r.intf}</td>
+      <td class="code-cell">${r.addr}</td>
+      <td class="code-cell">${r.mask}</td>
+      <td><span class="badge badge-low">UP</span></td>
+      <td style="color:var(--text2);font-size:11px">${r.at}</td>
+    </tr>
+  `).join('');
+}
+
+function resetIPv4() {
+  ['ipv4-device','ipv4-intf','ipv4-addr','ipv4-mask','ipv4-gw','ipv4-desc'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el.tagName==='SELECT') el.selectedIndex=0; else el.value='';
+  });
+  document.getElementById('ipv4-preview').classList.remove('visible');
+  document.getElementById('ipv4-terminal-wrap').classList.remove('visible');
+  ipv4Config = null;
+  setIPv4Step(1);
+}
+
+// ── IPv6 ─────────────────────────────────────────────────────────────
+let ipv6Config = null;
+
+function setIPv6Step(step) {
+  ['step1','step2','step3'].forEach((s,i)=>{
+    const el = document.getElementById('ipv6-'+s+'-indicator');
+    el.classList.remove('active','done');
+    if (i+1 < step) el.classList.add('done');
+    if (i+1 === step) el.classList.add('active');
+  });
+}
+
+function generateIPv6() {
+  const device = document.getElementById('ipv6-device').value;
+  const vendor = document.getElementById('ipv6-vendor').value;
+  const intf   = document.getElementById('ipv6-intf').value;
+  const addr   = document.getElementById('ipv6-addr').value.trim();
+  const prefix = document.getElementById('ipv6-prefix').value.trim();
+  const type   = document.getElementById('ipv6-type').value;
+  const state  = document.getElementById('ipv6-state').value;
+  const desc   = document.getElementById('ipv6-desc').value.trim();
+
+  if (!device) { showToast('error','⚠ Error','Please select a target device.'); return; }
+  if (!addr)   { showToast('error','⚠ Error','IPv6 Address is required.'); return; }
+  if (!prefix) { showToast('error','⚠ Error','Prefix Length is required.'); return; }
+
+  ipv6Config = { device, vendor, intf, addr, prefix, type, state, desc };
+  const isUp  = state.includes('no shutdown');
+  const isEUI = type.includes('EUI-64');
+
+  let lines = [];
+  if (vendor === 'Juniper JunOS') {
+    lines = [
+      { kw: false, cmd: `! Enable IPv6 globally` },
+      { kw: true,  cmd: `set routing-options rib inet6.0 static` },
+      { kw: true,  cmd: `set interfaces ${intf} description "${desc || 'NetAuto-IPv6'}"` },
+      { kw: true,  cmd: `set interfaces ${intf} unit 0 family inet6 address ${addr}/${prefix}` },
+      { kw: false, cmd: `set interfaces ${intf} ${isUp ? 'enable' : 'disable'}` },
+      { kw: false, cmd: `commit` },
+    ];
+  } else if (vendor === 'Huawei VRP') {
+    lines = [
+      { kw: true,  cmd: `system-view` },
+      { kw: true,  cmd: `ipv6` },
+      { kw: true,  cmd: `interface ${intf}` },
+      desc ? { kw: false, cmd: `description ${desc}` } : null,
+      { kw: true,  cmd: isEUI ? `ipv6 address ${addr} eui-64` : `ipv6 address ${addr}/${prefix}` },
+      { kw: false, cmd: isUp ? 'undo shutdown' : 'shutdown' },
+      { kw: false, cmd: `return` },
+      { kw: false, cmd: `save` },
+    ];
+  } else {
+    lines = [
+      { kw: true,  cmd: `configure terminal` },
+      { kw: true,  cmd: `ipv6 unicast-routing` },
+      { kw: true,  cmd: `interface ${intf}` },
+      desc ? { kw: false, cmd: ` description ${desc}` } : null,
+      { kw: true,  cmd: isEUI ? ` ipv6 address ${addr} eui-64` : ` ipv6 address ${addr}/${prefix}` },
+      type.includes('Link-Local') ? { kw: false, cmd: ` ipv6 enable` } : null,
+      { kw: false, cmd: ` ${isUp ? 'no shutdown' : 'shutdown'}` },
+      { kw: false, cmd: `end` },
+      { kw: false, cmd: `write memory` },
+    ];
+  }
+
+  ipv6Config.lines = lines.filter(Boolean);
+  renderPreview('ipv6', ipv6Config.lines, device, vendor);
+  setIPv6Step(2);
+  document.getElementById('ipv6-terminal-wrap').classList.remove('visible');
+  showToast('info','⚡ Config Generated','Review the IPv6 configuration before applying.');
+}
+
+function cancelIPv6() {
+  document.getElementById('ipv6-preview').classList.remove('visible');
+  document.getElementById('ipv6-terminal-wrap').classList.remove('visible');
+  ipv6Config = null;
+  setIPv6Step(1);
+  showToast('info','✕ Cancelled','IPv6 configuration discarded.');
+}
+
+function applyIPv6() {
+  if (!ipv6Config) return;
+  document.getElementById('ipv6-preview').classList.remove('visible');
+  document.getElementById('ipv6-terminal-wrap').classList.add('visible');
+  setIPv6Step(3);
+
+  const term  = document.getElementById('ipv6-terminal');
+  const { device, vendor, intf, addr, prefix, type } = ipv6Config;
+  term.innerHTML = '';
+
+  const pushLines = [
+    { t:0,    c:'info',    l:`// Initiating SSH connection to ${device}...` },
+    { t:400,  c:'',        l:`// Vendor: ${vendor} | Protocol: IPv6` },
+    { t:800,  c:'success', l:`// ✓ Session established.` },
+    { t:1100, c:'info',    l:`// Pushing IPv6 configuration...` },
+    ...ipv6Config.lines.map((ln,i)=>({ t:1400+i*220, c:'', l: ln.cmd.trim() })),
+    { t:1400+ipv6Config.lines.length*220+200, c:'info',    l:`// Verifying IPv6 reachability...` },
+    { t:1400+ipv6Config.lines.length*220+600, c:'success', l:`// ✓ ${type} — ${addr}/${prefix} active on ${intf}` },
+    { t:1400+ipv6Config.lines.length*220+900, c:'success', l:`// ✓ Configuration saved successfully.` },
+  ];
+
+  pushLines.forEach(({ t, c, l }) => {
+    setTimeout(() => {
+      const d = document.createElement('div');
+      d.className = 'term-line' + (c ? ' '+c : '');
+      d.textContent = l;
+      term.appendChild(d);
+      term.scrollTop = term.scrollHeight;
+    }, t);
+  });
+
+  const doneAt = 1400 + ipv6Config.lines.length*220 + 1000;
+  setTimeout(() => {
+    ipv6History.unshift({ device: device.split(' ')[0], intf, addr, prefix, type, at: now() });
+    renderIPv6History();
+    showToast('success','✓ IPv6 Applied', `${intf} configured on ${device.split(' ')[0]}`);
+    ipv6Config = null;
+  }, doneAt);
+}
+
+function renderIPv6History() {
+  const tbody = document.getElementById('ipv6-history');
+  if (!ipv6History.length) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text3);font-size:11px">No configurations applied yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = ipv6History.map(r=>`
+    <tr>
+      <td>${r.device}</td>
+      <td class="code-cell">${r.intf}</td>
+      <td class="code-cell" style="color:var(--cyan)">${r.addr}</td>
+      <td class="code-cell">/${r.prefix}</td>
+      <td style="font-size:11px;color:var(--text2)">${r.type}</td>
+      <td style="color:var(--text2);font-size:11px">${r.at}</td>
+    </tr>
+  `).join('');
+}
+
+function resetIPv6() {
+  ['ipv6-device','ipv6-intf','ipv6-addr','ipv6-prefix','ipv6-desc'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el.tagName==='SELECT') el.selectedIndex=0; else el.value='';
+  });
+  document.getElementById('ipv6-preview').classList.remove('visible');
+  document.getElementById('ipv6-terminal-wrap').classList.remove('visible');
+  ipv6Config = null;
+  setIPv6Step(1);
+}
+
+// ── OSPF ─────────────────────────────────────────────────────────────
+let ospfConfig = null;
+const ospfHistory = [];
+
+function setOSPFStep(step) {
+  ['step1','step2','step3'].forEach((s,i)=>{
+    const el = document.getElementById('ospf-'+s+'-indicator');
+    el.classList.remove('active','done');
+    if (i+1 < step) el.classList.add('done');
+    if (i+1 === step) el.classList.add('active');
+  });
+}
+
+function generateOSPF() {
+  const device   = document.getElementById('ospf-device').value;
+  const vendor   = document.getElementById('ospf-vendor').value;
+  const pid      = document.getElementById('ospf-pid').value || '1';
+  const ver      = document.getElementById('ospf-ver').value;
+  const rid      = document.getElementById('ospf-rid').value.trim();
+  const bw       = document.getElementById('ospf-bw').value || '100000';
+  const area     = document.getElementById('ospf-area').value.trim() || '0';
+  const areaType = document.getElementById('ospf-area-type').value;
+  const network  = document.getElementById('ospf-network').value.trim();
+  const passive  = document.getElementById('ospf-passive').value;
+  const hello    = document.getElementById('ospf-hello').value || '10';
+  const dead     = document.getElementById('ospf-dead').value || '40';
+  const priority = document.getElementById('ospf-priority').value || '1';
+  const cost     = document.getElementById('ospf-cost').value;
+  const auth     = document.getElementById('ospf-auth').value;
+  const authKey  = document.getElementById('ospf-auth-key').value.trim();
+  const redist   = document.getElementById('ospf-redist').value;
+  const defRoute = document.getElementById('ospf-default').value;
+
+  if (!device)  { showToast('error','⚠ Error','Please select a target device.'); return; }
+  if (!network) { showToast('error','⚠ Error','Network / Interface is required.'); return; }
+  if (!rid)     { showToast('error','⚠ Error','Router ID is required.'); return; }
+
+  ospfConfig = { device, vendor, pid, ver, rid, bw, area, areaType, network, passive, hello, dead, priority, cost, auth, authKey, redist, defRoute };
+
+  let lines = [];
+  const isV3 = ver === '3';
+  const cmd = isV3 ? 'ipv6 router ospf' : 'router ospf';
+  const netCmd = isV3 ? null : `network ${network} area ${area}`;
+
+  if (vendor === 'Juniper JunOS') {
+    lines = buildOSPFJuniper(ospfConfig);
+  } else if (vendor === 'Huawei VRP') {
+    lines = buildOSPFHuawei(ospfConfig);
+  } else {
+    lines = buildOSPFCisco(ospfConfig);
+  }
+
+  ospfConfig.lines = lines.filter(Boolean);
+  renderPreview('ospf', ospfConfig.lines, device, vendor);
+  setOSPFStep(2);
+  document.getElementById('ospf-terminal-wrap').classList.remove('visible');
+  showToast('info','⚡ OSPF Config Generated','Review the configuration before applying.');
+}
+
+function buildOSPFCisco(c) {
+  const isV3 = c.ver === '3';
+  const lines = [
+    { kw:false, cmd:`! OSPF${isV3?'v3':''} Process ${c.pid} — Area ${c.area}` },
+    { kw:true,  cmd:`configure terminal` },
+    { kw:true,  cmd:`${isV3 ? 'ipv6 router ospf' : 'router ospf'} ${c.pid}` },
+    { kw:true,  cmd:` router-id ${c.rid}` },
+    { kw:false, cmd:` auto-cost reference-bandwidth ${c.bw}` },
+    c.areaType.includes('Stub') ? { kw:false, cmd:` area ${c.area} stub${c.areaType.includes('Totally')?'  no-summary':''}` } : null,
+    c.areaType.includes('NSSA') ? { kw:false, cmd:` area ${c.area} nssa${c.areaType.includes('Totally')?'  no-summary':''}` } : null,
+    !isV3 && c.network ? { kw:true, cmd:` network ${c.network} area ${c.area}` } : null,
+    c.passive ? { kw:false, cmd:` passive-interface ${c.passive === 'default (all interfaces)' ? 'default' : c.passive}` } : null,
+    c.redist !== 'none' ? { kw:false, cmd:` redistribute ${c.redist} subnets` } : null,
+    c.defRoute === 'always' ? { kw:false, cmd:` default-information originate always` } : null,
+    c.defRoute === 'conditional' ? { kw:false, cmd:` default-information originate` } : null,
+    c.auth !== 'none' && !isV3 ? { kw:false, cmd:` area ${c.area} authentication${c.auth==='md5'?' message-digest':''}` } : null,
+    { kw:false, cmd:`!` },
+    isV3 ? { kw:true,  cmd:`interface ${c.network.split(' ')[0]}` } : null,
+    isV3 ? { kw:false, cmd:` ipv6 ospf ${c.pid} area ${c.area}` } : null,
+    isV3 && c.hello !== '10' ? { kw:false, cmd:` ipv6 ospf hello-interval ${c.hello}` } : null,
+    isV3 && c.dead !== '40'  ? { kw:false, cmd:` ipv6 ospf dead-interval ${c.dead}` } : null,
+    !isV3 ? { kw:true, cmd:`interface ${c.network.split(' ')[0].replace(/\.0$/,'.1')}` } : null,
+    !isV3 && c.hello !== '10' ? { kw:false, cmd:` ip ospf hello-interval ${c.hello}` } : null,
+    !isV3 && c.dead !== '40'  ? { kw:false, cmd:` ip ospf dead-interval ${c.dead}` } : null,
+    !isV3 && c.priority !== '1' ? { kw:false, cmd:` ip ospf priority ${c.priority}` } : null,
+    !isV3 && c.cost ? { kw:false, cmd:` ip ospf cost ${c.cost}` } : null,
+    c.auth === 'md5' && c.authKey && !isV3 ? { kw:false, cmd:` ip ospf message-digest-key 1 md5 ${c.authKey}` } : null,
+    c.auth === 'simple' && c.authKey && !isV3 ? { kw:false, cmd:` ip ospf authentication-key ${c.authKey}` } : null,
+    { kw:false, cmd:`end` },
+    { kw:false, cmd:`write memory` },
+  ];
+  return lines;
+}
+
+function buildOSPFJuniper(c) {
+  const isV3 = c.ver === '3';
+  const proto = isV3 ? 'ospf3' : 'ospf';
+  return [
+    { kw:false, cmd:`# OSPF${isV3?'v3':''} Configuration — Juniper JunOS` },
+    { kw:true,  cmd:`set protocols ${proto} area ${c.area} interface ${c.network.split(' ')[0]}` },
+    { kw:true,  cmd:`set protocols ${proto} area ${c.area} interface ${c.network.split(' ')[0]} hello-interval ${c.hello}` },
+    { kw:true,  cmd:`set protocols ${proto} area ${c.area} interface ${c.network.split(' ')[0]} dead-interval ${c.dead}` },
+    c.priority !== '1' ? { kw:false, cmd:`set protocols ${proto} area ${c.area} interface ${c.network.split(' ')[0]} priority ${c.priority}` } : null,
+    c.cost ? { kw:false, cmd:`set protocols ${proto} area ${c.area} interface ${c.network.split(' ')[0]} metric ${c.cost}` } : null,
+    c.areaType.includes('Stub') ? { kw:false, cmd:`set protocols ${proto} area ${c.area} stub` } : null,
+    c.areaType.includes('NSSA') ? { kw:false, cmd:`set protocols ${proto} area ${c.area} nssa` } : null,
+    c.auth === 'md5' ? { kw:false, cmd:`set protocols ${proto} area ${c.area} authentication-type md5` } : null,
+    c.auth === 'simple' ? { kw:false, cmd:`set protocols ${proto} area ${c.area} authentication-type simple` } : null,
+    c.authKey ? { kw:false, cmd:`set protocols ${proto} area ${c.area} authentication-key "${c.authKey}"` } : null,
+    { kw:false, cmd:`set routing-options router-id ${c.rid}` },
+    c.redist !== 'none' ? { kw:false, cmd:`set protocols ${proto} export REDIST-${c.redist.toUpperCase()}` } : null,
+    c.defRoute !== 'none' ? { kw:false, cmd:`set protocols ${proto} export DEFAULT-ROUTE` } : null,
+    { kw:false, cmd:`commit` },
+  ];
+}
+
+function buildOSPFHuawei(c) {
+  const isV3 = c.ver === '3';
+  return [
+    { kw:false, cmd:`# OSPF${isV3?'v3':''} Configuration — Huawei VRP` },
+    { kw:true,  cmd:`system-view` },
+    { kw:true,  cmd:`ospf ${c.pid} router-id ${c.rid}` },
+    { kw:false, cmd:` bandwidth-reference ${c.bw}` },
+    c.areaType.includes('Stub') ? { kw:false, cmd:` area ${c.area} stub` } : null,
+    c.areaType.includes('NSSA') ? { kw:false, cmd:` area ${c.area} nssa` } : null,
+    { kw:true,  cmd:` area ${c.area}` },
+    { kw:true,  cmd:`  network ${c.network}` },
+    c.auth !== 'none' ? { kw:false, cmd:`  authentication-mode ${c.auth === 'md5' ? 'md5 1 cipher' : 'simple'} ${c.authKey || 'netauto'}` } : null,
+    { kw:false, cmd:` quit` },
+    c.redist !== 'none' ? { kw:false, cmd:` import-route ${c.redist}` } : null,
+    c.defRoute !== 'none' ? { kw:false, cmd:` default-route-advertise${c.defRoute === 'always' ? ' always' : ''}` } : null,
+    { kw:false, cmd:` quit` },
+    { kw:false, cmd:`interface ${c.network.split(' ')[0]}` },
+    { kw:false, cmd:` ospf enable ${c.pid} area ${c.area}` },
+    c.hello !== '10' ? { kw:false, cmd:` ospf timer hello ${c.hello}` } : null,
+    c.dead !== '40'  ? { kw:false, cmd:` ospf timer dead ${c.dead}` } : null,
+    c.priority !== '1' ? { kw:false, cmd:` ospf dr-priority ${c.priority}` } : null,
+    c.cost ? { kw:false, cmd:` ospf cost ${c.cost}` } : null,
+    { kw:false, cmd:` quit` },
+    { kw:false, cmd:`return` },
+    { kw:false, cmd:`save` },
+  ];
+}
+
+function cancelOSPF() {
+  document.getElementById('ospf-preview').classList.remove('visible');
+  document.getElementById('ospf-terminal-wrap').classList.remove('visible');
+  ospfConfig = null;
+  setOSPFStep(1);
+  showToast('info','✕ Cancelled','OSPF configuration discarded.');
+}
+
+function applyOSPF() {
+  if (!ospfConfig) return;
+  document.getElementById('ospf-preview').classList.remove('visible');
+  document.getElementById('ospf-terminal-wrap').classList.add('visible');
+  setOSPFStep(3);
+
+  const term = document.getElementById('ospf-terminal');
+  const { device, vendor, pid, rid, area, network, ver } = ospfConfig;
+  term.innerHTML = '';
+
+  const pushLines = [
+    { t:0,    c:'info',    l:`// Initiating SSH to ${device}...` },
+    { t:400,  c:'',        l:`// Vendor: ${vendor} | Protocol: OSPF${ver==='3'?'v3':'v2'}` },
+    { t:700,  c:'success', l:`// ✓ Session established.` },
+    { t:1000, c:'info',    l:`// Entering configuration mode...` },
+    ...ospfConfig.lines.map((ln,i)=>({ t:1300+i*200, c:'', l:ln.cmd.trim() })),
+    { t:1300+ospfConfig.lines.length*200+200, c:'info',    l:`// Verifying OSPF process ${pid}...` },
+    { t:1300+ospfConfig.lines.length*200+600, c:'success', l:`// ✓ OSPF process ${pid} active — Router-ID: ${rid}` },
+    { t:1300+ospfConfig.lines.length*200+900, c:'success', l:`// ✓ Area ${area} adjacency forming on ${network.split(' ')[0]}` },
+    { t:1300+ospfConfig.lines.length*200+1200,c:'success', l:`// ✓ Configuration saved successfully.` },
+  ];
+
+  pushLines.forEach(({t,c,l})=>{
+    setTimeout(()=>{
+      const d = document.createElement('div');
+      d.className = 'term-line'+(c?' '+c:'');
+      d.textContent = l;
+      term.appendChild(d);
+      term.scrollTop = term.scrollHeight;
+    }, t);
+  });
+
+  const doneAt = 1300 + ospfConfig.lines.length*200 + 1300;
+  setTimeout(()=>{
+    ospfHistory.unshift({
+      device: device.split(' ')[0], pid, rid, area,
+      network: network.split(' ')[0],
+      auth: ospfConfig.auth,
+      at: now()
+    });
+    renderOSPFHistory();
+    showToast('success','✓ OSPF Applied', `Process ${pid} configured on ${device.split(' ')[0]}`);
+    ospfConfig = null;
+  }, doneAt);
+}
+
+function renderOSPFHistory() {
+  const tbody = document.getElementById('ospf-history');
+  if (!ospfHistory.length) {
+    tbody.innerHTML = `<tr><td colspan="7" style="text-align:center;padding:30px;color:var(--text3);font-size:11px">No OSPF configurations applied yet.</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = ospfHistory.map(r=>`
+    <tr>
+      <td>${r.device}</td>
+      <td class="code-cell">${r.pid}</td>
+      <td class="code-cell" style="color:var(--cyan)">${r.rid}</td>
+      <td class="code-cell">${r.area}</td>
+      <td class="code-cell">${r.network}</td>
+      <td><span class="badge ${r.auth==='none'?'badge-closed':'badge-medium'}">${r.auth.toUpperCase()}</span></td>
+      <td style="color:var(--text2);font-size:11px">${r.at}</td>
+    </tr>
+  `).join('');
+}
+
+function resetOSPF() {
+  ['ospf-device','ospf-vendor','ospf-ver','ospf-area-type','ospf-passive','ospf-auth','ospf-redist','ospf-default'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el) el.selectedIndex = 0;
+  });
+  ['ospf-pid','ospf-rid','ospf-bw','ospf-area','ospf-network','ospf-hello','ospf-dead','ospf-priority','ospf-cost','ospf-auth-key'].forEach(id=>{
+    const el = document.getElementById(id);
+    if (el) el.value = ['ospf-pid','ospf-bw'].includes(id) ? (id==='ospf-pid'?'1':'100000') : (id==='ospf-hello'?'10':id==='ospf-dead'?'40':id==='ospf-priority'?'1':'');
+  });
+  document.getElementById('ospf-preview').classList.remove('visible');
+  document.getElementById('ospf-terminal-wrap').classList.remove('visible');
+  ospfConfig = null;
+  setOSPFStep(1);
+}
+function maskToCIDR(mask) {
+  return mask.split('.').reduce((acc,o)=>acc+(parseInt(o,10)>>>0).toString(2).split('1').length-1, 0);
+}
+function escHtml(s) {
+  return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+}
+
+// ── BGP ───────────────────────────────────────────────────────────────
+let bgpConfig = null;
+const bgpHistory = [];
+
+function setBGPStep(step) {
+  ['step1','step2','step3'].forEach((s,i)=>{
+    const el = document.getElementById('bgp-'+s+'-indicator');
+    el.classList.remove('active','done');
+    if (i+1 < step) el.classList.add('done');
+    if (i+1 === step) el.classList.add('active');
+  });
+}
+
+function generateBGP() {
+  const device   = document.getElementById('bgp-device').value;
+  const vendor   = document.getElementById('bgp-vendor').value;
+  const localAs  = document.getElementById('bgp-local-as').value.trim();
+  const rid      = document.getElementById('bgp-rid').value.trim();
+  const af       = document.getElementById('bgp-af').value;
+  const bgpType  = document.getElementById('bgp-type').value;
+  const timers   = document.getElementById('bgp-timers').value.trim();
+  const nbrIp    = document.getElementById('bgp-nbr-ip').value.trim();
+  const nbrAs    = document.getElementById('bgp-nbr-as').value.trim();
+  const nbrDesc  = document.getElementById('bgp-nbr-desc').value.trim();
+  const updSrc   = document.getElementById('bgp-update-src').value;
+  const multihop = document.getElementById('bgp-multihop').value;
+  const nhs      = document.getElementById('bgp-nhs').value;
+  const authKey  = document.getElementById('bgp-auth-key').value.trim();
+  const polIn    = document.getElementById('bgp-policy-in').value.trim();
+  const polOut   = document.getElementById('bgp-policy-out').value.trim();
+  const network  = document.getElementById('bgp-network').value.trim();
+  const redist   = document.getElementById('bgp-redist').value;
+  const rrClient = document.getElementById('bgp-rr-client').value;
+  const softRec  = document.getElementById('bgp-soft-reconfig').value;
+
+  if (!device)  { showToast('error','⚠ Error','Please select a target device.'); return; }
+  if (!localAs) { showToast('error','⚠ Error','Local AS Number is required.'); return; }
+  if (!nbrIp)   { showToast('error','⚠ Error','Neighbor IP is required.'); return; }
+  if (!nbrAs)   { showToast('error','⚠ Error','Remote AS Number is required.'); return; }
+
+  bgpConfig = { device, vendor, localAs, rid, af, bgpType, timers, nbrIp, nbrAs, nbrDesc,
+                updSrc, multihop, nhs, authKey, polIn, polOut, network, redist, rrClient, softRec };
+
+  let lines = [];
+  if (vendor === 'Juniper JunOS')   lines = buildBGPJuniper(bgpConfig);
+  else if (vendor === 'Huawei VRP') lines = buildBGPHuawei(bgpConfig);
+  else                               lines = buildBGPCisco(bgpConfig);
+
+  bgpConfig.lines = lines.filter(Boolean);
+  renderPreview('bgp', bgpConfig.lines, device, vendor);
+  setBGPStep(2);
+  document.getElementById('bgp-terminal-wrap').classList.remove('visible');
+  showToast('info','⚡ BGP Config Generated','Review peer settings carefully before applying.');
+}
+
+function buildBGPCisco(c) {
+  const isIPv6  = c.af === 'ipv6';
+  const isEVPN  = c.af === 'evpn';
+  const isVPNv4 = c.af === 'vpnv4';
+  const afStr   = isIPv6 ? 'ipv6' : isEVPN ? 'l2vpn evpn' : isVPNv4 ? 'vpnv4' : 'ipv4';
+  return [
+    { kw:false, cmd:`! BGP AS ${c.localAs} — ${c.bgpType.toUpperCase()} peer ${c.nbrIp}` },
+    { kw:true,  cmd:`configure terminal` },
+    { kw:true,  cmd:`router bgp ${c.localAs}` },
+    c.rid      ? { kw:false, cmd:` bgp router-id ${c.rid}` } : null,
+    { kw:false, cmd:` bgp log-neighbor-changes` },
+    c.timers   ? { kw:false, cmd:` timers bgp ${c.timers}` } : null,
+    { kw:false, cmd:`!` },
+    { kw:true,  cmd:` neighbor ${c.nbrIp} remote-as ${c.nbrAs}` },
+    c.nbrDesc  ? { kw:false, cmd:` neighbor ${c.nbrIp} description ${c.nbrDesc}` } : null,
+    c.updSrc   ? { kw:false, cmd:` neighbor ${c.nbrIp} update-source ${c.updSrc}` } : null,
+    c.multihop && parseInt(c.multihop)>1 ? { kw:false, cmd:` neighbor ${c.nbrIp} ebgp-multihop ${c.multihop}` } : null,
+    c.authKey  ? { kw:false, cmd:` neighbor ${c.nbrIp} password ${c.authKey}` } : null,
+    c.nhs==='yes'      ? { kw:false, cmd:` neighbor ${c.nbrIp} next-hop-self` } : null,
+    c.rrClient==='yes' ? { kw:false, cmd:` neighbor ${c.nbrIp} route-reflector-client` } : null,
+    { kw:false, cmd:`!` },
+    { kw:true,  cmd:` address-family ${afStr} unicast` },
+    c.network  ? { kw:false, cmd:`  network ${c.network.includes('/')?c.network.replace('/',' mask '):c.network}` } : null,
+    c.redist!=='none' ? { kw:false, cmd:`  redistribute ${c.redist}` } : null,
+    { kw:true,  cmd:`  neighbor ${c.nbrIp} activate` },
+    c.softRec==='yes' ? { kw:false, cmd:`  neighbor ${c.nbrIp} soft-reconfiguration inbound` } : null,
+    c.polIn    ? { kw:false, cmd:`  neighbor ${c.nbrIp} route-map ${c.polIn} in` } : null,
+    c.polOut   ? { kw:false, cmd:`  neighbor ${c.nbrIp} route-map ${c.polOut} out` } : null,
+    { kw:false, cmd:` exit-address-family` },
+    { kw:false, cmd:`end` },
+    { kw:false, cmd:`write memory` },
+  ];
+}
+
+function buildBGPJuniper(c) {
+  const grp = `${c.bgpType.toUpperCase()}-PEERS`;
+  const afStr = c.af==='ipv6'?'inet6':c.af==='evpn'?'evpn':c.af==='vpnv4'?'inet-vpn':'inet';
+  return [
+    { kw:false, cmd:`# BGP AS ${c.localAs} — Juniper JunOS` },
+    { kw:true,  cmd:`set routing-options autonomous-system ${c.localAs}` },
+    c.rid      ? { kw:true,  cmd:`set routing-options router-id ${c.rid}` } : null,
+    { kw:true,  cmd:`set protocols bgp group ${grp} type ${c.bgpType==='ebgp'?'external':'internal'}` },
+    { kw:true,  cmd:`set protocols bgp group ${grp} family ${afStr} unicast` },
+    c.updSrc   ? { kw:false, cmd:`set protocols bgp group ${grp} local-address ${c.updSrc}` } : null,
+    c.timers   ? { kw:false, cmd:`set protocols bgp group ${grp} hold-time ${c.timers.split(' ')[1]||180}` } : null,
+    { kw:true,  cmd:`set protocols bgp group ${grp} neighbor ${c.nbrIp} peer-as ${c.nbrAs}` },
+    c.nbrDesc  ? { kw:false, cmd:`set protocols bgp group ${grp} neighbor ${c.nbrIp} description "${c.nbrDesc}"` } : null,
+    c.authKey  ? { kw:false, cmd:`set protocols bgp group ${grp} neighbor ${c.nbrIp} authentication-key "${c.authKey}"` } : null,
+    c.multihop && parseInt(c.multihop)>1 ? { kw:false, cmd:`set protocols bgp group ${grp} multihop ttl ${c.multihop}` } : null,
+    c.polIn    ? { kw:false, cmd:`set protocols bgp group ${grp} neighbor ${c.nbrIp} import ${c.polIn}` } : null,
+    c.polOut   ? { kw:false, cmd:`set protocols bgp group ${grp} neighbor ${c.nbrIp} export ${c.polOut}` } : null,
+    c.rrClient==='yes' ? { kw:false, cmd:`set protocols bgp group ${grp} cluster ${c.rid||'0.0.0.1'}` } : null,
+    c.network  ? { kw:false, cmd:`set policy-options policy-statement ADV-${c.localAs} term 1 from route-filter ${c.network} exact` } : null,
+    c.network  ? { kw:false, cmd:`set policy-options policy-statement ADV-${c.localAs} term 1 then accept` } : null,
+    { kw:false, cmd:`commit` },
+  ];
+}
+
+function buildBGPHuawei(c) {
+  const afStr = c.af==='ipv6'?'ipv6-family unicast':c.af==='evpn'?'l2vpn-family evpn':c.af==='vpnv4'?'ipv4-family vpnv4':'ipv4-family unicast';
+  return [
+    { kw:false, cmd:`# BGP AS ${c.localAs} — Huawei VRP` },
+    { kw:true,  cmd:`system-view` },
+    { kw:true,  cmd:`bgp ${c.localAs}` },
+    c.rid      ? { kw:true,  cmd:` router-id ${c.rid}` } : null,
+    c.timers   ? { kw:false, cmd:` timer keepalive ${c.timers.split(' ')[0]||60} hold ${c.timers.split(' ')[1]||180}` } : null,
+    { kw:true,  cmd:` peer ${c.nbrIp} as-number ${c.nbrAs}` },
+    c.nbrDesc  ? { kw:false, cmd:` peer ${c.nbrIp} description ${c.nbrDesc}` } : null,
+    c.updSrc   ? { kw:false, cmd:` peer ${c.nbrIp} connect-interface ${c.updSrc}` } : null,
+    c.authKey  ? { kw:false, cmd:` peer ${c.nbrIp} password cipher ${c.authKey}` } : null,
+    c.multihop && parseInt(c.multihop)>1 ? { kw:false, cmd:` peer ${c.nbrIp} ebgp-max-hop ${c.multihop}` } : null,
+    { kw:false, cmd:`!` },
+    { kw:true,  cmd:` ${afStr}` },
+    { kw:true,  cmd:`  peer ${c.nbrIp} enable` },
+    c.nhs==='yes'      ? { kw:false, cmd:`  peer ${c.nbrIp} next-hop-local` } : null,
+    c.rrClient==='yes' ? { kw:false, cmd:`  peer ${c.nbrIp} reflect-client` } : null,
+    c.polIn    ? { kw:false, cmd:`  peer ${c.nbrIp} route-policy ${c.polIn} import` } : null,
+    c.polOut   ? { kw:false, cmd:`  peer ${c.nbrIp} route-policy ${c.polOut} export` } : null,
+    c.network  ? { kw:false, cmd:`  network ${c.network}` } : null,
+    c.redist!=='none' ? { kw:false, cmd:`  import-route ${c.redist}` } : null,
+    { kw:false, cmd:` quit` },
+    { kw:false, cmd:`quit` },
+    { kw:false, cmd:`return` },
+    { kw:false, cmd:`save` },
+  ];
+}
+
+function cancelBGP() {
+  document.getElementById('bgp-preview').classList.remove('visible');
+  document.getElementById('bgp-terminal-wrap').classList.remove('visible');
+  bgpConfig = null;
+  setBGPStep(1);
+  showToast('info','✕ Cancelled','BGP configuration discarded.');
+}
+
+function applyBGP() {
+  if (!bgpConfig) return;
+  document.getElementById('bgp-preview').classList.remove('visible');
+  document.getElementById('bgp-terminal-wrap').classList.add('visible');
+  setBGPStep(3);
+
+  const term = document.getElementById('bgp-terminal');
+  const { device, vendor, localAs, nbrIp, nbrAs, af } = bgpConfig;
+  term.innerHTML = '';
+
+  const pushLines = [
+    { t:0,    c:'info',    l:`// Initiating SSH to ${device}...` },
+    { t:400,  c:'',        l:`// Vendor: ${vendor} | Protocol: BGP-4 | Local AS: ${localAs}` },
+    { t:800,  c:'success', l:`// ✓ Session established.` },
+    { t:1100, c:'info',    l:`// Entering configuration mode...` },
+    ...bgpConfig.lines.map((ln,i) => ({ t:1400+i*180, c:'', l:ln.cmd.trim() })),
+    { t:1400+bgpConfig.lines.length*180+300, c:'info',    l:`// Verifying BGP process AS ${localAs}...` },
+    { t:1400+bgpConfig.lines.length*180+700, c:'info',    l:`// Checking neighbor ${nbrIp} (AS ${nbrAs})...` },
+    { t:1400+bgpConfig.lines.length*180+1100,c:'success', l:`// ✓ BGP session ${nbrIp} → state: ACTIVE` },
+    { t:1400+bgpConfig.lines.length*180+1400,c:'success', l:`// ✓ Address family ${af.toUpperCase()} activated.` },
+    { t:1400+bgpConfig.lines.length*180+1700,c:'success', l:`// ✓ Configuration committed and saved.` },
+  ];
+
+  pushLines.forEach(({t,c,l})=>{
+    setTimeout(()=>{
+      const d = document.createElement('div');
+      d.className = 'term-line'+(c?' '+c:'');
+      d.textContent = l;
+      term.appendChild(d);
+      term.scrollTop = term.scrollHeight;
+    }, t);
+  });
+
+  const doneAt = 1400 + bgpConfig.lines.length*180 + 1800;
+  setTimeout(()=>{
+    bgpHistory.unshift({
+      device: device.split(' ')[0],
+      localAs, rid: bgpConfig.rid||'—',
+      nbrIp, nbrAs, af, bgpType: bgpConfig.bgpType, at: now()
+    });
+    renderBGPHistory();
+    showToast('success','✓ BGP Applied', `AS ${localAs} ↔ peer ${nbrIp} (AS ${nbrAs})`);
+    bgpConfig = null;
+  }, doneAt);
+}
+
+function renderBGPHistory() {
+  const tbody = document.getElementById('bgp-history');
+  if (!bgpHistory.length) {
+    tbody.innerHTML = `<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text3);font-size:11px">No BGP configurations applied yet.</td></tr>`;
+    return;
+  }
+  const typeColors = { ebgp:'badge-high', ibgp:'badge-open', rr:'badge-medium' };
+  tbody.innerHTML = bgpHistory.map(r=>`
+    <tr>
+      <td>${r.device}</td>
+      <td class="code-cell" style="color:var(--cyan)">${r.localAs}</td>
+      <td class="code-cell">${r.rid}</td>
+      <td class="code-cell">${r.nbrIp}</td>
+      <td class="code-cell">${r.nbrAs}</td>
+      <td style="font-size:11px;color:var(--text2)">${r.af.toUpperCase()}</td>
+      <td><span class="badge ${typeColors[r.bgpType]||'badge-closed'}">${r.bgpType.toUpperCase()}</span></td>
+      <td style="color:var(--text2);font-size:11px">${r.at}</td>
+    </tr>
+  `).join('');
+}
+
+function resetBGP() {
+  ['bgp-device','bgp-vendor','bgp-af','bgp-type','bgp-update-src','bgp-nhs','bgp-redist','bgp-rr-client','bgp-soft-reconfig'].forEach(id=>{
+    const el = document.getElementById(id); if (el) el.selectedIndex = 0;
+  });
+  ['bgp-local-as','bgp-rid','bgp-timers','bgp-nbr-ip','bgp-nbr-as','bgp-nbr-desc','bgp-multihop','bgp-auth-key','bgp-policy-in','bgp-policy-out','bgp-network'].forEach(id=>{
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  document.getElementById('bgp-preview').classList.remove('visible');
+  document.getElementById('bgp-terminal-wrap').classList.remove('visible');
+  bgpConfig = null;
+  setBGPStep(1);
+}
+
+// ── MPLS L3VPN ───────────────────────────────────────────────────────
+let l3vpnConfig = null;
+const l3vpnHistory = [];
+
+function setL3VPNStep(step) {
+  ['step1','step2','step3'].forEach((s,i)=>{
+    const el = document.getElementById('l3vpn-'+s+'-indicator');
+    el.classList.remove('active','done');
+    if (i+1 < step) el.classList.add('done');
+    if (i+1 === step) el.classList.add('active');
+  });
+}
+
+function generateL3VPN() {
+  const device     = document.getElementById('l3vpn-device').value;
+  const vendor     = document.getElementById('l3vpn-vendor').value;
+  const vrf        = document.getElementById('l3vpn-vrf').value.trim();
+  const customer   = document.getElementById('l3vpn-customer').value.trim();
+  const rd         = document.getElementById('l3vpn-rd').value.trim();
+  const rtExp      = document.getElementById('l3vpn-rt-exp').value.trim();
+  const rtImp      = document.getElementById('l3vpn-rt-imp').value.trim();
+  const af         = document.getElementById('l3vpn-af').value;
+  const intf       = document.getElementById('l3vpn-intf').value;
+  const peIp       = document.getElementById('l3vpn-pe-ip').value.trim();
+  const ceIp       = document.getElementById('l3vpn-ce-ip').value.trim();
+  const ceProto    = document.getElementById('l3vpn-ce-proto').value;
+  const ceAs       = document.getElementById('l3vpn-ce-as').value.trim();
+  const peAs       = document.getElementById('l3vpn-pe-as').value.trim();
+  const mplsSig    = document.getElementById('l3vpn-mpls-sig').value;
+  const rr         = document.getElementById('l3vpn-rr').value.trim();
+  const maxRoutes  = document.getElementById('l3vpn-maxroutes').value;
+  const importMap  = document.getElementById('l3vpn-import-map').value.trim();
+  const exportMap  = document.getElementById('l3vpn-export-map').value.trim();
+  const qos        = document.getElementById('l3vpn-qos').value;
+
+  if (!device) { showToast('error','⚠ Error','Please select a PE device.'); return; }
+  if (!vrf)    { showToast('error','⚠ Error','VRF Name is required.'); return; }
+  if (!rd)     { showToast('error','⚠ Error','Route Distinguisher (RD) is required.'); return; }
+
+  l3vpnConfig = { device, vendor, vrf, customer, rd, rtExp, rtImp, af, intf, peIp, ceIp,
+                  ceProto, ceAs, peAs, mplsSig, rr, maxRoutes, importMap, exportMap, qos };
+
+  let lines = [];
+  if (vendor === 'Juniper JunOS')   lines = buildL3VPNJuniper(l3vpnConfig);
+  else if (vendor === 'Huawei VRP') lines = buildL3VPNHuawei(l3vpnConfig);
+  else                               lines = buildL3VPNCisco(l3vpnConfig);
+
+  l3vpnConfig.lines = lines.filter(Boolean);
+  renderPreview('l3vpn', l3vpnConfig.lines, device, vendor);
+  setL3VPNStep(2);
+  document.getElementById('l3vpn-terminal-wrap').classList.remove('visible');
+  showToast('info','⚡ L3VPN Config Generated','Verify RD/RT and CE-PE routing before applying.');
+}
+
+function buildL3VPNCisco(c) {
+  const ipParts = c.peIp.split('/');
+  const peAddr  = ipParts[0];
+  const peMask  = cidrToMask(parseInt(ipParts[1]||30));
+  const afCmds  = c.af === 'both' ? ['ipv4','ipv6'] : [c.af];
+  const lines   = [
+    { kw:false, cmd:`! MPLS L3VPN — VRF ${c.vrf} | Customer: ${c.customer||'N/A'}` },
+    { kw:false, cmd:`! RD: ${c.rd} | RT-Exp: ${c.rtExp} | RT-Imp: ${c.rtImp}` },
+    { kw:true,  cmd:`configure terminal` },
+    { kw:false, cmd:`!` },
+    { kw:true,  cmd:`ip vrf ${c.vrf}` },
+    c.rd     ? { kw:true,  cmd:` rd ${c.rd}` } : null,
+    c.rtExp  ? { kw:false, cmd:` route-target export ${c.rtExp}` } : null,
+    c.rtImp  ? { kw:false, cmd:` route-target import ${c.rtImp}` } : null,
+    c.maxRoutes ? { kw:false, cmd:` maximum routes ${c.maxRoutes} 80` } : null,
+    { kw:false, cmd:`!` },
+    { kw:true,  cmd:`interface ${c.intf}` },
+    { kw:true,  cmd:` ip vrf forwarding ${c.vrf}` },
+    c.peIp   ? { kw:false, cmd:` ip address ${peAddr} ${peMask}` } : null,
+    { kw:false, cmd:` no shutdown` },
+    { kw:false, cmd:`!` },
+  ];
+  // CE-PE routing
+  if (c.ceProto === 'bgp' && c.ceAs && c.peAs) {
+    lines.push(
+      { kw:true,  cmd:`router bgp ${c.peAs}` },
+      { kw:true,  cmd:` address-family ipv4 vrf ${c.vrf}` },
+      c.ceIp ? { kw:true,  cmd:`  neighbor ${c.ceIp} remote-as ${c.ceAs}` } : null,
+      c.ceIp ? { kw:false, cmd:`  neighbor ${c.ceIp} activate` } : null,
+      c.ceIp ? { kw:false, cmd:`  neighbor ${c.ceIp} as-override` } : null,
+      c.importMap ? { kw:false, cmd:`  neighbor ${c.ceIp} route-map ${c.importMap} in` } : null,
+      c.exportMap ? { kw:false, cmd:`  neighbor ${c.ceIp} route-map ${c.exportMap} out` } : null,
+      c.rr ? { kw:false, cmd:`  neighbor ${c.rr} activate` } : null,
+      { kw:false, cmd:` exit-address-family` }
+    );
+  } else if (c.ceProto === 'ospf') {
+    lines.push(
+      { kw:true,  cmd:`router ospf 100 vrf ${c.vrf}` },
+      { kw:false, cmd:` redistribute bgp ${c.peAs||'65001'} subnets` },
+      c.peIp ? { kw:false, cmd:` network ${peAddr} 0.0.0.3 area 0` } : null
+    );
+  } else if (c.ceProto === 'static' && c.ceIp) {
+    lines.push({ kw:false, cmd:`ip route vrf ${c.vrf} 0.0.0.0 0.0.0.0 ${c.ceIp}` });
+  }
+  lines.push(
+    { kw:false, cmd:`!` },
+    c.mplsSig === 'ldp' ? { kw:true, cmd:`mpls ip` } : null,
+    c.mplsSig === 'sr'  ? { kw:true, cmd:`segment-routing mpls` } : null,
+    { kw:false, cmd:`end` },
+    { kw:false, cmd:`write memory` }
+  );
+  return lines;
+}
+
+function buildL3VPNJuniper(c) {
+  return [
+    { kw:false, cmd:`# MPLS L3VPN — ${c.vrf} | Juniper JunOS` },
+    { kw:true,  cmd:`set routing-instances ${c.vrf} instance-type vrf` },
+    { kw:true,  cmd:`set routing-instances ${c.vrf} interface ${c.intf}` },
+    { kw:true,  cmd:`set routing-instances ${c.vrf} route-distinguisher ${c.rd}` },
+    c.rtExp ? { kw:false, cmd:`set routing-instances ${c.vrf} vrf-target target:${c.rtExp}` } : null,
+    c.rtImp && c.rtImp !== c.rtExp ? { kw:false, cmd:`set routing-instances ${c.vrf} vrf-import target:${c.rtImp}` } : null,
+    { kw:true,  cmd:`set routing-instances ${c.vrf} vrf-table-label` },
+    c.ceProto === 'bgp' && c.ceAs ? { kw:true,  cmd:`set routing-instances ${c.vrf} protocols bgp group CE type external` } : null,
+    c.ceProto === 'bgp' && c.ceAs ? { kw:false, cmd:`set routing-instances ${c.vrf} protocols bgp group CE peer-as ${c.ceAs}` } : null,
+    c.ceProto === 'bgp' && c.ceIp ? { kw:false, cmd:`set routing-instances ${c.vrf} protocols bgp group CE neighbor ${c.ceIp}` } : null,
+    c.ceProto === 'ospf' ? { kw:false, cmd:`set routing-instances ${c.vrf} protocols ospf area 0 interface ${c.intf}` } : null,
+    c.maxRoutes ? { kw:false, cmd:`set routing-instances ${c.vrf} routing-options maximum-prefixes ${c.maxRoutes}` } : null,
+    c.mplsSig === 'ldp' ? { kw:true,  cmd:`set protocols ldp interface ${c.intf}` } : null,
+    c.mplsSig === 'sr'  ? { kw:true,  cmd:`set protocols source-packet-routing` } : null,
+    { kw:false, cmd:`commit` }
+  ];
+}
+
+function buildL3VPNHuawei(c) {
+  const ipParts = c.peIp.split('/');
+  const peAddr  = ipParts[0];
+  return [
+    { kw:false, cmd:`# MPLS L3VPN — ${c.vrf} | Huawei VRP` },
+    { kw:true,  cmd:`system-view` },
+    { kw:true,  cmd:`ip vpn-instance ${c.vrf}` },
+    c.rd    ? { kw:true,  cmd:` route-distinguisher ${c.rd}` } : null,
+    { kw:true,  cmd:` vpn-target ${c.rtExp} export-extcommunity` },
+    { kw:true,  cmd:` vpn-target ${c.rtImp} import-extcommunity` },
+    c.maxRoutes ? { kw:false, cmd:` routing-table limit ${c.maxRoutes} 80` } : null,
+    { kw:false, cmd:` quit` },
+    { kw:false, cmd:`!` },
+    { kw:true,  cmd:`interface ${c.intf}` },
+    { kw:true,  cmd:` ip binding vpn-instance ${c.vrf}` },
+    c.peIp ? { kw:false, cmd:` ip address ${peAddr} ${c.peIp.split('/')[1]||30}` } : null,
+    { kw:false, cmd:` undo shutdown` },
+    { kw:false, cmd:` quit` },
+    c.ceProto === 'bgp' && c.ceAs ? { kw:true,  cmd:`bgp ${c.peAs}` } : null,
+    c.ceProto === 'bgp' && c.ceAs ? { kw:true,  cmd:` ipv4-family vpn-instance ${c.vrf}` } : null,
+    c.ceProto === 'bgp' && c.ceIp ? { kw:false, cmd:`  peer ${c.ceIp} as-number ${c.ceAs}` } : null,
+    c.ceProto === 'bgp' && c.ceIp ? { kw:false, cmd:`  peer ${c.ceIp} enable` } : null,
+    c.ceProto === 'bgp' && c.ceAs ? { kw:false, cmd:`  quit` } : null,
+    c.ceProto === 'bgp' && c.ceAs ? { kw:false, cmd:` quit` } : null,
+    c.mplsSig === 'ldp' ? { kw:true,  cmd:`mpls ldp` } : null,
+    c.mplsSig === 'ldp' ? { kw:false, cmd:` quit` } : null,
+    { kw:false, cmd:`return` },
+    { kw:false, cmd:`save` }
+  ];
+}
+
+function cancelL3VPN() {
+  document.getElementById('l3vpn-preview').classList.remove('visible');
+  document.getElementById('l3vpn-terminal-wrap').classList.remove('visible');
+  l3vpnConfig = null; setL3VPNStep(1);
+  showToast('info','✕ Cancelled','L3VPN configuration discarded.');
+}
+
+function applyL3VPN() {
+  if (!l3vpnConfig) return;
+  document.getElementById('l3vpn-preview').classList.remove('visible');
+  document.getElementById('l3vpn-terminal-wrap').classList.add('visible');
+  setL3VPNStep(3);
+  const term = document.getElementById('l3vpn-terminal');
+  const { device, vendor, vrf, rd, ceProto, mplsSig } = l3vpnConfig;
+  term.innerHTML = '';
+  const pushLines = [
+    { t:0,    c:'info',    l:`// SSH to ${device}...` },
+    { t:400,  c:'',        l:`// Vendor: ${vendor} | Service: MPLS L3VPN` },
+    { t:800,  c:'success', l:`// ✓ Session established.` },
+    { t:1100, c:'info',    l:`// Configuring VRF ${vrf}...` },
+    ...l3vpnConfig.lines.map((ln,i)=>({ t:1400+i*170, c:'', l:ln.cmd.trim() })),
+    { t:1400+l3vpnConfig.lines.length*170+300, c:'info',    l:`// Verifying VRF ${vrf} in routing table...` },
+    { t:1400+l3vpnConfig.lines.length*170+700, c:'success', l:`// ✓ VRF ${vrf} active | RD: ${rd}` },
+    { t:1400+l3vpnConfig.lines.length*170+1000,c:'success', l:`// ✓ CE-PE routing (${ceProto.toUpperCase()}) configured.` },
+    { t:1400+l3vpnConfig.lines.length*170+1300,c:'success', l:`// ✓ MPLS ${mplsSig.toUpperCase()} labels allocated.` },
+    { t:1400+l3vpnConfig.lines.length*170+1600,c:'success', l:`// ✓ Configuration saved.` },
+  ];
+  pushLines.forEach(({t,c,l})=>setTimeout(()=>{ const d=document.createElement('div'); d.className='term-line'+(c?' '+c:''); d.textContent=l; term.appendChild(d); term.scrollTop=term.scrollHeight; }, t));
+  setTimeout(()=>{
+    l3vpnHistory.unshift({ device:device.split(' ')[0], vrf, customer:l3vpnConfig.customer||'—', rd, rtExp:l3vpnConfig.rtExp, ceProto, mplsSig, at:now() });
+    renderL3VPNHistory();
+    showToast('success','✓ L3VPN Applied', `VRF ${vrf} on ${device.split(' ')[0]}`);
+    l3vpnConfig = null;
+  }, 1400+l3vpnConfig.lines.length*170+1700);
+}
+
+function renderL3VPNHistory() {
+  const tbody = document.getElementById('l3vpn-history');
+  if (!l3vpnHistory.length) { tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text3);font-size:11px">No L3VPN configurations applied yet.</td></tr>`; return; }
+  tbody.innerHTML = l3vpnHistory.map(r=>`<tr>
+    <td>${r.device}</td><td class="code-cell" style="color:var(--cyan)">${r.vrf}</td>
+    <td>${r.customer}</td><td class="code-cell">${r.rd}</td>
+    <td class="code-cell">${r.rtExp}</td>
+    <td><span class="badge badge-open">${r.ceProto.toUpperCase()}</span></td>
+    <td style="font-size:11px;color:var(--text2)">${r.mplsSig.toUpperCase()}</td>
+    <td style="color:var(--text2);font-size:11px">${r.at}</td>
+  </tr>`).join('');
+}
+
+function resetL3VPN() {
+  ['l3vpn-device','l3vpn-vendor','l3vpn-af','l3vpn-intf','l3vpn-ce-proto','l3vpn-mpls-sig','l3vpn-qos'].forEach(id=>{ const el=document.getElementById(id); if(el) el.selectedIndex=0; });
+  ['l3vpn-vrf','l3vpn-customer','l3vpn-rd','l3vpn-rt-exp','l3vpn-rt-imp','l3vpn-pe-ip','l3vpn-ce-ip','l3vpn-ce-as','l3vpn-pe-as','l3vpn-rr','l3vpn-maxroutes','l3vpn-import-map','l3vpn-export-map'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('l3vpn-preview').classList.remove('visible');
+  document.getElementById('l3vpn-terminal-wrap').classList.remove('visible');
+  l3vpnConfig=null; setL3VPNStep(1);
+}
+
+// ── MPLS L2VPN ───────────────────────────────────────────────────────
+let l2vpnConfig = null;
+const l2vpnHistory = [];
+
+function setL2VPNStep(step) {
+  ['step1','step2','step3'].forEach((s,i)=>{
+    const el = document.getElementById('l2vpn-'+s+'-indicator');
+    el.classList.remove('active','done');
+    if (i+1 < step) el.classList.add('done');
+    if (i+1 === step) el.classList.add('active');
+  });
+}
+
+function updateL2VPNFields() {
+  const type = document.getElementById('l2vpn-type').value;
+  const vplsFields = document.getElementById('l2vpn-vpls-fields');
+  vplsFields.style.display = type.includes('vpls') || type.includes('evpn') ? 'block' : 'none';
+}
+
+function generateL2VPN() {
+  const device   = document.getElementById('l2vpn-device').value;
+  const vendor   = document.getElementById('l2vpn-vendor').value;
+  const svcType  = document.getElementById('l2vpn-type').value;
+  const pwSig    = document.getElementById('l2vpn-pw-sig').value;
+  const vcid     = document.getElementById('l2vpn-vcid').value.trim();
+  const name     = document.getElementById('l2vpn-name').value.trim();
+  const encap    = document.getElementById('l2vpn-encap').value;
+  const acIntf   = document.getElementById('l2vpn-ac-intf').value;
+  const acVlan   = document.getElementById('l2vpn-ac-vlan').value;
+  const acVlan2  = document.getElementById('l2vpn-ac-vlan2').value;
+  const peerIp   = document.getElementById('l2vpn-peer-ip').value.trim();
+  const vplsId   = document.getElementById('l2vpn-vpls-id').value.trim();
+  const rd       = document.getElementById('l2vpn-rd').value.trim();
+  const rt       = document.getElementById('l2vpn-rt').value.trim();
+  const mtu      = document.getElementById('l2vpn-mtu').value;
+  const cw       = document.getElementById('l2vpn-cw').value;
+  const redund   = document.getElementById('l2vpn-redundancy').value;
+  const bfd      = document.getElementById('l2vpn-bfd').value;
+  const oam      = document.getElementById('l2vpn-oam').value;
+  const mac      = document.getElementById('l2vpn-mac').value;
+  const sh       = document.getElementById('l2vpn-sh').value;
+
+  if (!device) { showToast('error','⚠ Error','Please select a PE device.'); return; }
+  if (!vcid)   { showToast('error','⚠ Error','VPN / Service ID is required.'); return; }
+  if (!peerIp) { showToast('error','⚠ Error','Remote PE IP (pseudowire peer) is required.'); return; }
+
+  l2vpnConfig = { device, vendor, svcType, pwSig, vcid, name, encap, acIntf, acVlan, acVlan2,
+                  peerIp, vplsId, rd, rt, mtu, cw, redund, bfd, oam, mac, sh };
+
+  let lines = [];
+  if (vendor === 'Juniper JunOS')   lines = buildL2VPNJuniper(l2vpnConfig);
+  else if (vendor === 'Huawei VRP') lines = buildL2VPNHuawei(l2vpnConfig);
+  else                               lines = buildL2VPNCisco(l2vpnConfig);
+
+  l2vpnConfig.lines = lines.filter(Boolean);
+  renderPreview('l2vpn', l2vpnConfig.lines, device, vendor);
+  setL2VPNStep(2);
+  document.getElementById('l2vpn-terminal-wrap').classList.remove('visible');
+  showToast('info','⚡ L2VPN Config Generated','Verify VC-ID, peer IP and encapsulation type.');
+}
+
+function buildL2VPNCisco(c) {
+  const isVPLS  = c.svcType.includes('vpls');
+  const isEVPN  = c.svcType.includes('evpn');
+  const lines   = [
+    { kw:false, cmd:`! MPLS L2VPN — ${c.svcType.toUpperCase()} | ${c.name||'Service-'+c.vcid}` },
+    { kw:true,  cmd:`configure terminal` },
+    { kw:false, cmd:`!` },
+  ];
+  if (isVPLS || isEVPN) {
+    lines.push(
+      { kw:true,  cmd:`l2 vfi ${c.vplsId||'VPLS-'+c.vcid} manual` },
+      { kw:true,  cmd:` vpn id ${c.vcid}` },
+      c.peerIp ? { kw:false, cmd:` neighbor ${c.peerIp} encapsulation mpls` } : null,
+      c.mtu    ? { kw:false, cmd:` mtu ${c.mtu}` } : null,
+      { kw:false, cmd:`!` },
+      { kw:true,  cmd:`interface ${c.acIntf}` },
+      c.acVlan ? { kw:false, cmd:` encapsulation dot1q ${c.acVlan}` } : null,
+      { kw:true,  cmd:` xconnect vfi ${c.vplsId||'VPLS-'+c.vcid}` }
+    );
+  } else {
+    // VPWS / P2P xconnect
+    lines.push(
+      { kw:true,  cmd:`interface ${c.acIntf}` },
+      c.acVlan ? { kw:false, cmd:` encapsulation dot1q ${c.acVlan}` } : null,
+      { kw:true,  cmd:` xconnect ${c.peerIp} ${c.vcid} encapsulation mpls` },
+      c.cw==='yes' ? { kw:false, cmd:`  pw-class PW-WITH-CW` } : null
+    );
+  }
+  lines.push(
+    { kw:false, cmd:`!` },
+    c.bfd==='yes' ? { kw:false, cmd:`pseudowire-class PW-BFD` } : null,
+    c.bfd==='yes' ? { kw:false, cmd:` encapsulation mpls` } : null,
+    c.bfd==='yes' ? { kw:false, cmd:` status peer topology dual-homed` } : null,
+    { kw:true,  cmd:`mpls ip` },
+    { kw:false, cmd:`end` },
+    { kw:false, cmd:`write memory` }
+  );
+  return lines;
+}
+
+function buildL2VPNJuniper(c) {
+  const isVPLS = c.svcType.includes('vpls');
+  const isEVPN = c.svcType.includes('evpn');
+  const inst   = c.vplsId || (`L2VPN-${c.vcid}`);
+  if (isEVPN) {
+    return [
+      { kw:false, cmd:`# EVPN-${c.svcType.includes('vpls')?'VPLS':'VPWS'} — Juniper JunOS` },
+      { kw:true,  cmd:`set routing-instances ${inst} instance-type evpn` },
+      c.rd  ? { kw:true,  cmd:`set routing-instances ${inst} route-distinguisher ${c.rd}` } : null,
+      c.rt  ? { kw:false, cmd:`set routing-instances ${inst} vrf-target target:${c.rt}` } : null,
+      { kw:true,  cmd:`set routing-instances ${inst} protocols evpn extended-vni-list ${c.vcid}` },
+      c.peerIp ? { kw:false, cmd:`set routing-instances ${inst} protocols evpn remote-ip ${c.peerIp}` } : null,
+      { kw:true,  cmd:`set interfaces ${c.acIntf} unit 0 family bridge interface-mode access` },
+      c.acVlan ? { kw:false, cmd:`set interfaces ${c.acIntf} unit 0 family bridge vlan-id ${c.acVlan}` } : null,
+      { kw:true,  cmd:`set routing-instances ${inst} interface ${c.acIntf}.0` },
+      { kw:false, cmd:`commit` },
+    ];
+  }
+  return [
+    { kw:false, cmd:`# MPLS ${isVPLS?'VPLS':'VPWS'} — Juniper JunOS` },
+    { kw:true,  cmd:`set routing-instances ${inst} instance-type ${isVPLS?'vpls':'l2backhaul-vpws'}` },
+    c.rd  ? { kw:true,  cmd:`set routing-instances ${inst} route-distinguisher ${c.rd}` } : null,
+    c.rt  ? { kw:false, cmd:`set routing-instances ${inst} vrf-target target:${c.rt}` } : null,
+    isVPLS ? { kw:false, cmd:`set routing-instances ${inst} protocols vpls site CE-1 site-identifier ${c.vcid}` } : null,
+    isVPLS && c.peerIp ? { kw:false, cmd:`set routing-instances ${inst} protocols vpls site CE-1 interface ${c.acIntf}` } : null,
+    !isVPLS && c.peerIp ? { kw:true,  cmd:`set protocols l2circuit neighbor ${c.peerIp} interface ${c.acIntf} virtual-circuit-id ${c.vcid}` } : null,
+    c.acVlan ? { kw:false, cmd:`set interfaces ${c.acIntf} encapsulation vlan-ccc` } : null,
+    c.mtu  ? { kw:false, cmd:`set interfaces ${c.acIntf} mtu ${c.mtu}` } : null,
+    c.bfd==='yes' ? { kw:false, cmd:`set protocols bfd session ${c.peerIp} minimum-interval 300` } : null,
+    { kw:false, cmd:`commit` },
+  ];
+}
+
+function buildL2VPNHuawei(c) {
+  const isVPLS = c.svcType.includes('vpls');
+  return [
+    { kw:false, cmd:`# MPLS ${isVPLS?'VPLS':'L2VPN'} — Huawei VRP` },
+    { kw:true,  cmd:`system-view` },
+    isVPLS ? { kw:true,  cmd:`vsi ${c.vplsId||'VSI-'+c.vcid} static` } : null,
+    isVPLS ? { kw:false, cmd:` pwsignal ldp` } : null,
+    isVPLS && c.peerIp ? { kw:false, cmd:`  vsi-id ${c.vcid}` } : null,
+    isVPLS && c.peerIp ? { kw:false, cmd:`  peer ${c.peerIp}` } : null,
+    isVPLS ? { kw:false, cmd:` quit` } : null,
+    isVPLS ? { kw:false, cmd:` quit` } : null,
+    !isVPLS ? { kw:true,  cmd:`mpls l2vpn` } : null,
+    !isVPLS ? { kw:false, cmd:` quit` } : null,
+    { kw:true,  cmd:`interface ${c.acIntf}` },
+    c.acVlan ? { kw:false, cmd:` dot1q termination vid ${c.acVlan}` } : null,
+    c.mtu    ? { kw:false, cmd:` mtu ${c.mtu}` } : null,
+    !isVPLS && c.peerIp ? { kw:true,  cmd:` mpls l2vc ${c.peerIp} ${c.vcid}` } : null,
+    isVPLS  ? { kw:true,  cmd:` l2 binding vsi ${c.vplsId||'VSI-'+c.vcid}` } : null,
+    c.bfd==='yes' ? { kw:false, cmd:` mpls bfd enable` } : null,
+    { kw:false, cmd:` quit` },
+    { kw:false, cmd:`return` },
+    { kw:false, cmd:`save` },
+  ];
+}
+
+function cancelL2VPN() {
+  document.getElementById('l2vpn-preview').classList.remove('visible');
+  document.getElementById('l2vpn-terminal-wrap').classList.remove('visible');
+  l2vpnConfig=null; setL2VPNStep(1);
+  showToast('info','✕ Cancelled','L2VPN configuration discarded.');
+}
+
+function applyL2VPN() {
+  if (!l2vpnConfig) return;
+  document.getElementById('l2vpn-preview').classList.remove('visible');
+  document.getElementById('l2vpn-terminal-wrap').classList.add('visible');
+  setL2VPNStep(3);
+  const term = document.getElementById('l2vpn-terminal');
+  const { device, vendor, svcType, vcid, peerIp, pwSig } = l2vpnConfig;
+  term.innerHTML = '';
+  const pushLines = [
+    { t:0,    c:'info',    l:`// SSH to ${device}...` },
+    { t:400,  c:'',        l:`// Vendor: ${vendor} | Service: MPLS ${svcType.toUpperCase()}` },
+    { t:800,  c:'success', l:`// ✓ Session established.` },
+    { t:1100, c:'info',    l:`// Configuring pseudowire VC-ID ${vcid}...` },
+    ...l2vpnConfig.lines.map((ln,i)=>({ t:1400+i*170, c:'', l:ln.cmd.trim() })),
+    { t:1400+l2vpnConfig.lines.length*170+300, c:'info',    l:`// Verifying pseudowire to ${peerIp}...` },
+    { t:1400+l2vpnConfig.lines.length*170+700, c:'success', l:`// ✓ Pseudowire VC-ID ${vcid} → ${peerIp}: UP` },
+    { t:1400+l2vpnConfig.lines.length*170+1100,c:'success', l:`// ✓ ${pwSig.toUpperCase()} signaling labels exchanged.` },
+    { t:1400+l2vpnConfig.lines.length*170+1400,c:'success', l:`// ✓ Configuration saved.` },
+  ];
+  pushLines.forEach(({t,c,l})=>setTimeout(()=>{ const d=document.createElement('div'); d.className='term-line'+(c?' '+c:''); d.textContent=l; term.appendChild(d); term.scrollTop=term.scrollHeight; }, t));
+  setTimeout(()=>{
+    l2vpnHistory.unshift({ device:device.split(' ')[0], name:l2vpnConfig.name||'—', svcType, vcid, acIntf:l2vpnConfig.acIntf, peerIp, pwSig, at:now() });
+    renderL2VPNHistory();
+    showToast('success','✓ L2VPN Applied', `VC-ID ${vcid} ↔ ${peerIp}`);
+    l2vpnConfig=null;
+  }, 1400+l2vpnConfig.lines.length*170+1500);
+}
+
+function renderL2VPNHistory() {
+  const tbody = document.getElementById('l2vpn-history');
+  if (!l2vpnHistory.length) { tbody.innerHTML=`<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text3);font-size:11px">No L2VPN configurations applied yet.</td></tr>`; return; }
+  const typeColors = { vpws:'badge-medium', vpls:'badge-open', 'evpn-vpws':'badge-high', 'evpn-vpls':'badge-high' };
+  tbody.innerHTML = l2vpnHistory.map(r=>`<tr>
+    <td>${r.device}</td><td class="code-cell" style="color:var(--cyan2)">${r.name}</td>
+    <td><span class="badge ${typeColors[r.svcType]||'badge-closed'}">${r.svcType.toUpperCase()}</span></td>
+    <td class="code-cell">${r.vcid}</td>
+    <td class="code-cell">${r.acIntf}</td>
+    <td class="code-cell">${r.peerIp}</td>
+    <td style="font-size:11px;color:var(--text2)">${r.pwSig.toUpperCase()}</td>
+    <td style="color:var(--text2);font-size:11px">${r.at}</td>
+  </tr>`).join('');
+}
+
+function resetL2VPN() {
+  ['l2vpn-device','l2vpn-vendor','l2vpn-type','l2vpn-pw-sig','l2vpn-encap','l2vpn-ac-intf','l2vpn-cw','l2vpn-redundancy','l2vpn-bfd','l2vpn-oam','l2vpn-mac','l2vpn-sh'].forEach(id=>{ const el=document.getElementById(id); if(el) el.selectedIndex=0; });
+  ['l2vpn-vcid','l2vpn-name','l2vpn-ac-vlan','l2vpn-ac-vlan2','l2vpn-peer-ip','l2vpn-vpls-id','l2vpn-rd','l2vpn-rt','l2vpn-mtu'].forEach(id=>{ const el=document.getElementById(id); if(el) el.value=''; });
+  document.getElementById('l2vpn-preview').classList.remove('visible');
+  document.getElementById('l2vpn-terminal-wrap').classList.remove('visible');
+  l2vpnConfig=null; setL2VPNStep(1);
+}
+
+function cidrToMask(cidr) {
+  const n = parseInt(cidr)||30;
+  const mask = (0xffffffff << (32-n)) >>> 0;
+  return [(mask>>>24)&255,(mask>>>16)&255,(mask>>>8)&255,mask&255].join('.');
+}
+function now() {
+  const d = new Date();
+  return d.toISOString().replace('T',' ').substring(0,16);
+}
+
+let toastTimer;
+function showToast(type, title, msg) {
+  const icons = { success:'✓', error:'✗', info:'ℹ', warn:'⚠' };
+  const colors = { success:'var(--green)', error:'var(--red)', info:'var(--cyan)', warn:'var(--yellow)' };
+  const t = document.getElementById('toast');
+  document.getElementById('toast-icon').textContent = icons[type]||'•';
+  document.getElementById('toast-icon').style.color = colors[type]||'var(--cyan)';
+  document.getElementById('toast-title').textContent = title;
+  document.getElementById('toast-msg').textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=>t.classList.remove('show'), 3500);
+}
+
+// Init empty history tables
+renderIPv4History();
+renderIPv6History();
+renderOSPFHistory();
+renderBGPHistory();
+renderL3VPNHistory();
+renderL2VPNHistory();
+</script>
+</body>
+</html>
